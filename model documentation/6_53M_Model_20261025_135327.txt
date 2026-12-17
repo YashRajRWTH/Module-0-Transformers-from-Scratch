@@ -1,0 +1,253 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: 6_53M_Model
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 256
+  • Encoder Layers (Pre-LN) : 4
+  • Decoder Layers (Pre-LN) : 2
+  • Attention Heads         : 8 (head_dim: 32)
+  • FFN Expansion Dimension : 768
+  • Dropout Rate            : 0.1
+  • Total Trainable Params  : 6,527,745 (~6.53M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 32 (459 batches/epoch)
+  • Total Max Epochs        : 30
+  • Total Optimizer Steps   : 13,770
+  • Peak Learning Rate      : 0.0005 (Linear Warmup: 688 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=6 epochs | Min Delta=0.001
+  • Best Checkpoint Target  : D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\6_53M_Model_best_model.pt
+  • Log File Target         : D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\6_53M_Model_20261025_135327.txt
+===============================================================================================
+
+>>> EPOCH [01/30] <<<
+[ 20%] Epoch [01/30] Batch [092/459] | Loss: 11.4939 (Avg: 13.1156) | LR: 6.69e-05 | VRAM: 0.18 GB | 5.2 steps/s | 30,926 tok/s
+[ 40%] Epoch [01/30] Batch [184/459] | Loss: 12.3334 (Avg: 12.5578) | LR: 1.34e-04 | VRAM: 0.19 GB | 5.3 steps/s | 31,640 tok/s
+[ 60%] Epoch [01/30] Batch [276/459] | Loss: 11.2735 (Avg: 12.2826) | LR: 2.01e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,988 tok/s
+[ 80%] Epoch [01/30] Batch [368/459] | Loss: 11.8709 (Avg: 12.1463) | LR: 2.67e-04 | VRAM: 0.18 GB | 5.3 steps/s | 31,712 tok/s
+[100%] Epoch [01/30] Batch [459/459] | Loss: 11.2957 (Avg: 12.0196) | LR: 3.34e-04 | VRAM: 0.18 GB | 5.3 steps/s | 31,408 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [01/30] EVALUATION SUMMARY (88.0s total):
+  • Train Loss         : 12.0196
+  • Val Loss           : 11.3298  |  Val Perplexity: 83269.62
+  • Val Token Accuracy : 13.58%  |  Val Token Error: 86.42%
+  >>> New BEST model saved! (Val Loss: 11.3298)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/30] <<<
+[ 20%] Epoch [02/30] Batch [092/459] | Loss: 11.4064 (Avg: 11.4313) | LR: 4.00e-04 | VRAM: 0.18 GB | 5.3 steps/s | 31,654 tok/s
+[ 40%] Epoch [02/30] Batch [184/459] | Loss: 11.1222 (Avg: 11.3842) | LR: 4.67e-04 | VRAM: 0.19 GB | 5.3 steps/s | 31,551 tok/s
+[ 60%] Epoch [02/30] Batch [276/459] | Loss: 11.6373 (Avg: 11.3740) | LR: 5.00e-04 | VRAM: 0.20 GB | 5.3 steps/s | 31,581 tok/s
+[ 80%] Epoch [02/30] Batch [368/459] | Loss: 11.1555 (Avg: 11.3297) | LR: 5.00e-04 | VRAM: 0.18 GB | 5.3 steps/s | 31,632 tok/s
+[100%] Epoch [02/30] Batch [459/459] | Loss: 11.0725 (Avg: 11.3045) | LR: 5.00e-04 | VRAM: 0.18 GB | 5.3 steps/s | 31,472 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [02/30] EVALUATION SUMMARY (87.8s total):
+  • Train Loss         : 11.3045
+  • Val Loss           : 11.0366  |  Val Perplexity: 62104.17
+  • Val Token Accuracy : 17.76%  |  Val Token Error: 82.24%
+  >>> New BEST model saved! (Val Loss: 11.0366)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [03/30] <<<
+[ 20%] Epoch [03/30] Batch [092/459] | Loss: 11.7866 (Avg: 11.1596) | LR: 4.99e-04 | VRAM: 0.20 GB | 5.3 steps/s | 31,532 tok/s
+[ 40%] Epoch [03/30] Batch [184/459] | Loss: 12.5036 (Avg: 11.1369) | LR: 4.99e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,670 tok/s
+[ 60%] Epoch [03/30] Batch [276/459] | Loss: 10.3729 (Avg: 11.0918) | LR: 4.98e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,828 tok/s
+[ 80%] Epoch [03/30] Batch [368/459] | Loss: 10.9200 (Avg: 11.0926) | LR: 4.97e-04 | VRAM: 0.19 GB | 5.3 steps/s | 31,478 tok/s
+[100%] Epoch [03/30] Batch [459/459] | Loss: 12.1910 (Avg: 11.1005) | LR: 4.97e-04 | VRAM: 0.17 GB | 5.3 steps/s | 31,242 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [03/30] EVALUATION SUMMARY (88.6s total):
+  • Train Loss         : 11.1005
+  • Val Loss           : 10.9215  |  Val Perplexity: 55351.23
+  • Val Token Accuracy : 19.69%  |  Val Token Error: 80.31%
+  >>> New BEST model saved! (Val Loss: 10.9215)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [04/30] <<<
+[ 20%] Epoch [04/30] Batch [092/459] | Loss: 11.0134 (Avg: 11.0731) | LR: 4.96e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,576 tok/s
+[ 40%] Epoch [04/30] Batch [184/459] | Loss: 10.7517 (Avg: 11.0317) | LR: 4.95e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,565 tok/s
+[ 60%] Epoch [04/30] Batch [276/459] | Loss: 10.7782 (Avg: 11.0447) | LR: 4.93e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,654 tok/s
+[ 80%] Epoch [04/30] Batch [368/459] | Loss: 11.9134 (Avg: 11.0176) | LR: 4.92e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,693 tok/s
+[100%] Epoch [04/30] Batch [459/459] | Loss: 11.6330 (Avg: 10.9899) | LR: 4.91e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,812 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [04/30] EVALUATION SUMMARY (86.9s total):
+  • Train Loss         : 10.9899
+  • Val Loss           : 10.8423  |  Val Perplexity: 51138.82
+  • Val Token Accuracy : 20.84%  |  Val Token Error: 79.16%
+  >>> New BEST model saved! (Val Loss: 10.8423)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [05/30] <<<
+[ 20%] Epoch [05/30] Batch [092/459] | Loss: 10.9251 (Avg: 11.0346) | LR: 4.89e-04 | VRAM: 0.18 GB | 5.5 steps/s | 32,569 tok/s
+[ 40%] Epoch [05/30] Batch [184/459] | Loss: 11.0723 (Avg: 10.9480) | LR: 4.87e-04 | VRAM: 0.18 GB | 5.4 steps/s | 32,138 tok/s
+[ 60%] Epoch [05/30] Batch [276/459] | Loss: 11.3078 (Avg: 10.9224) | LR: 4.86e-04 | VRAM: 0.19 GB | 5.4 steps/s | 32,044 tok/s
+[ 80%] Epoch [05/30] Batch [368/459] | Loss: 10.9609 (Avg: 10.9166) | LR: 4.84e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,896 tok/s
+[100%] Epoch [05/30] Batch [459/459] | Loss: 10.8139 (Avg: 10.9149) | LR: 4.82e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,906 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [05/30] EVALUATION SUMMARY (86.7s total):
+  • Train Loss         : 10.9149
+  • Val Loss           : 10.7968  |  Val Perplexity: 48863.08
+  • Val Token Accuracy : 21.97%  |  Val Token Error: 78.03%
+  >>> New BEST model saved! (Val Loss: 10.7968)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [06/30] <<<
+[ 20%] Epoch [06/30] Batch [092/459] | Loss: 11.3088 (Avg: 10.8720) | LR: 4.79e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,754 tok/s
+[ 40%] Epoch [06/30] Batch [184/459] | Loss: 11.0931 (Avg: 10.8644) | LR: 4.77e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,929 tok/s
+[ 60%] Epoch [06/30] Batch [276/459] | Loss: 11.1145 (Avg: 10.8679) | LR: 4.75e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,960 tok/s
+[ 80%] Epoch [06/30] Batch [368/459] | Loss: 10.6936 (Avg: 10.8430) | LR: 4.72e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,959 tok/s
+[100%] Epoch [06/30] Batch [459/459] | Loss: 11.4930 (Avg: 10.8552) | LR: 4.70e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,903 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [06/30] EVALUATION SUMMARY (86.7s total):
+  • Train Loss         : 10.8552
+  • Val Loss           : 10.7655  |  Val Perplexity: 47356.72
+  • Val Token Accuracy : 22.32%  |  Val Token Error: 77.68%
+  >>> New BEST model saved! (Val Loss: 10.7655)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [07/30] <<<
+[ 20%] Epoch [07/30] Batch [092/459] | Loss: 11.7806 (Avg: 10.7848) | LR: 4.67e-04 | VRAM: 0.18 GB | 5.4 steps/s | 32,025 tok/s
+[ 40%] Epoch [07/30] Batch [184/459] | Loss: 11.1496 (Avg: 10.8205) | LR: 4.64e-04 | VRAM: 0.19 GB | 5.3 steps/s | 31,844 tok/s
+[ 60%] Epoch [07/30] Batch [276/459] | Loss: 10.3434 (Avg: 10.8350) | LR: 4.61e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,784 tok/s
+[ 80%] Epoch [07/30] Batch [368/459] | Loss: 10.6964 (Avg: 10.8113) | LR: 4.58e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,615 tok/s
+[100%] Epoch [07/30] Batch [459/459] | Loss: 10.1370 (Avg: 10.8045) | LR: 4.55e-04 | VRAM: 0.17 GB | 5.4 steps/s | 31,679 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [07/30] EVALUATION SUMMARY (87.2s total):
+  • Train Loss         : 10.8045
+  • Val Loss           : 10.7391  |  Val Perplexity: 46123.00
+  • Val Token Accuracy : 23.09%  |  Val Token Error: 76.91%
+  >>> New BEST model saved! (Val Loss: 10.7391)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [08/30] <<<
+[ 20%] Epoch [08/30] Batch [092/459] | Loss: 10.0897 (Avg: 10.7440) | LR: 4.52e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,579 tok/s
+[ 40%] Epoch [08/30] Batch [184/459] | Loss: 11.3266 (Avg: 10.7695) | LR: 4.49e-04 | VRAM: 0.20 GB | 5.4 steps/s | 32,044 tok/s
+[ 60%] Epoch [08/30] Batch [276/459] | Loss: 10.6297 (Avg: 10.7790) | LR: 4.46e-04 | VRAM: 0.18 GB | 5.4 steps/s | 32,071 tok/s
+[ 80%] Epoch [08/30] Batch [368/459] | Loss: 10.7348 (Avg: 10.7719) | LR: 4.42e-04 | VRAM: 0.20 GB | 5.4 steps/s | 32,098 tok/s
+[100%] Epoch [08/30] Batch [459/459] | Loss: 10.8537 (Avg: 10.7612) | LR: 4.39e-04 | VRAM: 0.18 GB | 5.4 steps/s | 32,021 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [08/30] EVALUATION SUMMARY (86.3s total):
+  • Train Loss         : 10.7612
+  • Val Loss           : 10.7260  |  Val Perplexity: 45524.44
+  • Val Token Accuracy : 23.30%  |  Val Token Error: 76.70%
+  >>> New BEST model saved! (Val Loss: 10.7260)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [09/30] <<<
+[ 20%] Epoch [09/30] Batch [092/459] | Loss: 9.3628 (Avg: 10.7158) | LR: 4.35e-04 | VRAM: 0.19 GB | 5.5 steps/s | 32,247 tok/s
+[ 40%] Epoch [09/30] Batch [184/459] | Loss: 11.4070 (Avg: 10.6996) | LR: 4.31e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,765 tok/s
+[ 60%] Epoch [09/30] Batch [276/459] | Loss: 12.1706 (Avg: 10.7190) | LR: 4.27e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,821 tok/s
+[ 80%] Epoch [09/30] Batch [368/459] | Loss: 9.8395 (Avg: 10.7045) | LR: 4.23e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,932 tok/s
+[100%] Epoch [09/30] Batch [459/459] | Loss: 10.2587 (Avg: 10.7198) | LR: 4.19e-04 | VRAM: 0.18 GB | 5.4 steps/s | 32,073 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [09/30] EVALUATION SUMMARY (86.2s total):
+  • Train Loss         : 10.7198
+  • Val Loss           : 10.7111  |  Val Perplexity: 44852.39
+  • Val Token Accuracy : 23.64%  |  Val Token Error: 76.36%
+  >>> New BEST model saved! (Val Loss: 10.7111)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [10/30] <<<
+[ 20%] Epoch [10/30] Batch [092/459] | Loss: 11.2058 (Avg: 10.6629) | LR: 4.15e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,703 tok/s
+[ 40%] Epoch [10/30] Batch [184/459] | Loss: 10.8979 (Avg: 10.6952) | LR: 4.11e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,660 tok/s
+[ 60%] Epoch [10/30] Batch [276/459] | Loss: 10.7179 (Avg: 10.6882) | LR: 4.07e-04 | VRAM: 0.17 GB | 5.4 steps/s | 31,865 tok/s
+[ 80%] Epoch [10/30] Batch [368/459] | Loss: 11.0901 (Avg: 10.6945) | LR: 4.02e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,823 tok/s
+[100%] Epoch [10/30] Batch [459/459] | Loss: 11.0323 (Avg: 10.6858) | LR: 3.98e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,869 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [10/30] EVALUATION SUMMARY (86.7s total):
+  • Train Loss         : 10.6858
+  • Val Loss           : 10.7052  |  Val Perplexity: 44588.63
+  • Val Token Accuracy : 23.69%  |  Val Token Error: 76.31%
+  >>> New BEST model saved! (Val Loss: 10.7052)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [11/30] <<<
+[ 20%] Epoch [11/30] Batch [092/459] | Loss: 9.7848 (Avg: 10.5686) | LR: 3.94e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,433 tok/s
+[ 40%] Epoch [11/30] Batch [184/459] | Loss: 10.4151 (Avg: 10.5656) | LR: 3.89e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,617 tok/s
+[ 60%] Epoch [11/30] Batch [276/459] | Loss: 10.5188 (Avg: 10.6058) | LR: 3.84e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,906 tok/s
+[ 80%] Epoch [11/30] Batch [368/459] | Loss: 11.3530 (Avg: 10.6333) | LR: 3.80e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,798 tok/s
+[100%] Epoch [11/30] Batch [459/459] | Loss: 10.9120 (Avg: 10.6555) | LR: 3.75e-04 | VRAM: 0.17 GB | 5.4 steps/s | 31,800 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [11/30] EVALUATION SUMMARY (86.9s total):
+  • Train Loss         : 10.6555
+  • Val Loss           : 10.7092  |  Val Perplexity: 44765.58
+  • Val Token Accuracy : 24.04%  |  Val Token Error: 75.96%
+  >>> Val loss did not improve significantly (Current: 10.7092 | Best: 10.7052)
+  >>> Patience counter: [1/6]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [12/30] <<<
+[ 20%] Epoch [12/30] Batch [092/459] | Loss: 10.1759 (Avg: 10.6011) | LR: 3.70e-04 | VRAM: 0.20 GB | 5.5 steps/s | 32,334 tok/s
+[ 40%] Epoch [12/30] Batch [184/459] | Loss: 10.3827 (Avg: 10.5809) | LR: 3.65e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,936 tok/s
+[ 60%] Epoch [12/30] Batch [276/459] | Loss: 10.1864 (Avg: 10.5556) | LR: 3.60e-04 | VRAM: 0.20 GB | 5.4 steps/s | 32,020 tok/s
+[ 80%] Epoch [12/30] Batch [368/459] | Loss: 10.2123 (Avg: 10.6000) | LR: 3.55e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,873 tok/s
+[100%] Epoch [12/30] Batch [459/459] | Loss: 10.3341 (Avg: 10.6182) | LR: 3.50e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,885 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [12/30] EVALUATION SUMMARY (86.7s total):
+  • Train Loss         : 10.6182
+  • Val Loss           : 10.7080  |  Val Perplexity: 44712.95
+  • Val Token Accuracy : 24.34%  |  Val Token Error: 75.66%
+  >>> Val loss did not improve significantly (Current: 10.7080 | Best: 10.7052)
+  >>> Patience counter: [2/6]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [13/30] <<<
+[ 20%] Epoch [13/30] Batch [092/459] | Loss: 10.2720 (Avg: 10.5790) | LR: 3.45e-04 | VRAM: 0.19 GB | 5.4 steps/s | 32,382 tok/s
+[ 40%] Epoch [13/30] Batch [184/459] | Loss: 9.8559 (Avg: 10.6115) | LR: 3.40e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,838 tok/s
+[ 60%] Epoch [13/30] Batch [276/459] | Loss: 11.0863 (Avg: 10.6116) | LR: 3.35e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,923 tok/s
+[ 80%] Epoch [13/30] Batch [368/459] | Loss: 9.9753 (Avg: 10.5956) | LR: 3.30e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,847 tok/s
+[100%] Epoch [13/30] Batch [459/459] | Loss: 9.9939 (Avg: 10.5847) | LR: 3.25e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,834 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [13/30] EVALUATION SUMMARY (86.8s total):
+  • Train Loss         : 10.5847
+  • Val Loss           : 10.7126  |  Val Perplexity: 44918.23
+  • Val Token Accuracy : 24.43%  |  Val Token Error: 75.57%
+  >>> Val loss did not improve significantly (Current: 10.7126 | Best: 10.7052)
+  >>> Patience counter: [3/6]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [14/30] <<<
+[ 20%] Epoch [14/30] Batch [092/459] | Loss: 10.4194 (Avg: 10.4262) | LR: 3.19e-04 | VRAM: 0.19 GB | 5.4 steps/s | 32,235 tok/s
+[ 40%] Epoch [14/30] Batch [184/459] | Loss: 10.4279 (Avg: 10.4599) | LR: 3.14e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,855 tok/s
+[ 60%] Epoch [14/30] Batch [276/459] | Loss: 10.2730 (Avg: 10.5107) | LR: 3.09e-04 | VRAM: 0.18 GB | 5.4 steps/s | 32,030 tok/s
+[ 80%] Epoch [14/30] Batch [368/459] | Loss: 10.6118 (Avg: 10.5564) | LR: 3.03e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,938 tok/s
+[100%] Epoch [14/30] Batch [459/459] | Loss: 10.2141 (Avg: 10.5602) | LR: 2.98e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,849 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [14/30] EVALUATION SUMMARY (86.8s total):
+  • Train Loss         : 10.5602
+  • Val Loss           : 10.7169  |  Val Perplexity: 45112.10
+  • Val Token Accuracy : 24.30%  |  Val Token Error: 75.70%
+  >>> Val loss did not improve significantly (Current: 10.7169 | Best: 10.7052)
+  >>> Patience counter: [4/6]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [15/30] <<<
+[ 20%] Epoch [15/30] Batch [092/459] | Loss: 9.8084 (Avg: 10.5854) | LR: 2.92e-04 | VRAM: 0.20 GB | 5.3 steps/s | 31,116 tok/s
+[ 40%] Epoch [15/30] Batch [184/459] | Loss: 10.8230 (Avg: 10.5669) | LR: 2.87e-04 | VRAM: 0.19 GB | 5.3 steps/s | 31,606 tok/s
+[ 60%] Epoch [15/30] Batch [276/459] | Loss: 10.7649 (Avg: 10.5363) | LR: 2.82e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,621 tok/s
+[ 80%] Epoch [15/30] Batch [368/459] | Loss: 11.7304 (Avg: 10.5507) | LR: 2.76e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,578 tok/s
+[100%] Epoch [15/30] Batch [459/459] | Loss: 10.5587 (Avg: 10.5415) | LR: 2.71e-04 | VRAM: 0.19 GB | 5.3 steps/s | 31,559 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [15/30] EVALUATION SUMMARY (87.6s total):
+  • Train Loss         : 10.5415
+  • Val Loss           : 10.7217  |  Val Perplexity: 45330.54
+  • Val Token Accuracy : 24.25%  |  Val Token Error: 75.75%
+  >>> Val loss did not improve significantly (Current: 10.7217 | Best: 10.7052)
+  >>> Patience counter: [5/6]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [16/30] <<<
+[ 20%] Epoch [16/30] Batch [092/459] | Loss: 10.7403 (Avg: 10.4996) | LR: 2.65e-04 | VRAM: 0.18 GB | 5.3 steps/s | 31,349 tok/s
+[ 40%] Epoch [16/30] Batch [184/459] | Loss: 9.5508 (Avg: 10.5457) | LR: 2.60e-04 | VRAM: 0.20 GB | 5.3 steps/s | 31,259 tok/s
+[ 60%] Epoch [16/30] Batch [276/459] | Loss: 10.1017 (Avg: 10.5125) | LR: 2.54e-04 | VRAM: 0.20 GB | 5.4 steps/s | 31,450 tok/s
+[ 80%] Epoch [16/30] Batch [368/459] | Loss: 9.5808 (Avg: 10.5071) | LR: 2.49e-04 | VRAM: 0.19 GB | 5.4 steps/s | 31,638 tok/s
+[100%] Epoch [16/30] Batch [459/459] | Loss: 11.2184 (Avg: 10.5137) | LR: 2.43e-04 | VRAM: 0.18 GB | 5.4 steps/s | 31,712 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [16/30] EVALUATION SUMMARY (87.2s total):
+  • Train Loss         : 10.5137
+  • Val Loss           : 10.7370  |  Val Perplexity: 46028.52
+  • Val Token Accuracy : 24.27%  |  Val Token Error: 75.73%
+  >>> Val loss did not improve significantly (Current: 10.7370 | Best: 10.7052)
+  >>> Patience counter: [6/6]
+
+===============================================================================================
+🛑 EARLY STOPPING TRIGGERED AT EPOCH 16!
+Validation loss stopped improving. Halting training to prevent overfitting.
+The best checkpoint is preserved at: 'D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\6_53M_Model_best_model.pt' (Val Loss: 10.7052)
+Preserved latest 3 valid epoch checkpoints (epoch 8, epoch 9, epoch 10):
+  • D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\6_53M_Model_epoch8.pt
+  • D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\6_53M_Model_epoch9.pt
+  • D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\6_53M_Model_epoch10.pt
+===============================================================================================
+
+[DOCUMENTATION SAVED] Full training log written to: 'D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\6_53M_Model_20261025_135327.txt'

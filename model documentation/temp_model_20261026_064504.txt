@@ -1,0 +1,31 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: temp_model
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 1024
+  • Encoder Layers (Pre-LN) : 6
+  • Decoder Layers (Pre-LN) : 6
+  • Attention Heads         : 8 (head_dim: 128)
+  • FFN Expansion Dimension : 1024
+  • Dropout Rate            : 0.1
+  • Total Trainable Params  : 109,022,209 (~109.02M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 16 (918 batches/epoch)
+  • Total Max Epochs        : 30
+  • Total Optimizer Steps   : 27,540
+  • Peak Learning Rate      : 0.0005 (Linear Warmup: 1377 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Best Checkpoint Target  : D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\temp_model_best_model.pt
+  • Log File Target         : D:\College\AI\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\temp_model_20261026_064504.txt
+===============================================================================================
+
+>>> EPOCH [01/30] <<<
+[ 20%] Epoch [01/30] Batch [184/918] | Loss: 4.8456 (Avg: 6.0318) | LR: 6.68e-05 | VRAM: 1.72 GB | 2.4 steps/s | 6,965 tok/s
+[ 40%] Epoch [01/30] Batch [368/918] | Loss: 4.0147 (Avg: 5.2054) | LR: 1.34e-04 | VRAM: 1.72 GB | 2.4 steps/s | 6,979 tok/s

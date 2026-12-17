@@ -1,0 +1,373 @@
+{
+  "counts": {
+    "raw": {
+      "train": 14731,
+      "val": 818,
+      "test": 819,
+      "total": 16368
+    },
+    "processed": {
+      "train": 14685,
+      "val": 818,
+      "test": 814,
+      "total": 16317
+    }
+  },
+  "train_stats": {
+    "num_samples": 14685,
+    "article_chars": {
+      "mean": 503.19,
+      "std": 395.36,
+      "median": 394.0,
+      "min": 45,
+      "max": 4160,
+      "p25": 213.0,
+      "p75": 681.0,
+      "p90": 1018.6,
+      "p95": 1272.0,
+      "p99": 1873.16
+    },
+    "summary_chars": {
+      "mean": 110.16,
+      "std": 60.81,
+      "median": 96.0,
+      "min": 12,
+      "max": 300,
+      "p25": 63.0,
+      "p75": 144.0,
+      "p90": 198.0,
+      "p95": 234.0,
+      "p99": 290.0
+    },
+    "article_words": {
+      "mean": 94.05,
+      "std": 74.0,
+      "median": 74.0,
+      "min": 10,
+      "max": 803,
+      "p25": 40.0,
+      "p75": 128.0,
+      "p90": 191.0,
+      "p95": 237.0,
+      "p99": 351.0
+    },
+    "summary_words": {
+      "mean": 20.36,
+      "std": 11.14,
+      "median": 18.0,
+      "min": 3,
+      "max": 64,
+      "p25": 12.0,
+      "p75": 27.0,
+      "p90": 37.0,
+      "p95": 43.0,
+      "p99": 53.0
+    },
+    "article_tokens": {
+      "mean": 138.77,
+      "std": 106.86,
+      "median": 110.0,
+      "min": 13,
+      "max": 1118,
+      "p25": 60.0,
+      "p75": 188.0,
+      "p90": 278.0,
+      "p95": 347.8,
+      "p99": 510.16
+    },
+    "summary_tokens": {
+      "mean": 27.17,
+      "std": 15.07,
+      "median": 24.0,
+      "min": 4,
+      "max": 101,
+      "p25": 16.0,
+      "p75": 35.0,
+      "p90": 49.0,
+      "p95": 58.0,
+      "p99": 72.0
+    },
+    "turns": {
+      "mean": 11.19,
+      "std": 6.45,
+      "median": 10.0,
+      "min": 3,
+      "max": 46,
+      "p25": 6.0,
+      "p75": 15.0,
+      "p90": 20.0,
+      "p95": 24.0,
+      "p99": 29.0
+    },
+    "speakers": {
+      "mean": 2.39,
+      "std": 0.83,
+      "median": 2.0,
+      "min": 2,
+      "max": 14,
+      "p25": 2.0,
+      "p75": 3.0,
+      "p90": 3.0,
+      "p95": 4.0,
+      "p99": 5.0
+    },
+    "speakers_distribution": {
+      "2_speakers_pct": 73.03,
+      "3_speakers_pct": 19.04,
+      "4_plus_speakers_pct": 7.93,
+      "1_speaker_pct": 0.0
+    },
+    "compression": {
+      "word_ratio_pct_mean": 29.45,
+      "word_ratio_pct_median": 25.58,
+      "token_ratio_pct_mean": 26.03,
+      "token_ratio_pct_median": 22.78,
+      "compression_factor_mean": 4.85,
+      "compression_factor_median": 3.91
+    },
+    "truncation_bounds": {
+      "src_tokens_le_128_pct": 57.04,
+      "src_tokens_gt_128_pct": 42.96,
+      "tgt_tokens_le_64_pct": 97.17,
+      "tgt_tokens_gt_64_pct": 2.83
+    }
+  },
+  "val_stats": {
+    "num_samples": 818,
+    "article_chars": {
+      "mean": 490.6,
+      "std": 398.46,
+      "median": 378.0,
+      "min": 55,
+      "max": 2923,
+      "p25": 202.25,
+      "p75": 675.5,
+      "p90": 980.3,
+      "p95": 1200.15,
+      "p99": 1880.65
+    },
+    "summary_chars": {
+      "mean": 110.0,
+      "std": 61.38,
+      "median": 96.0,
+      "min": 17,
+      "max": 300,
+      "p25": 63.0,
+      "p75": 144.0,
+      "p90": 198.3,
+      "p95": 239.15,
+      "p99": 287.83
+    },
+    "article_words": {
+      "mean": 91.64,
+      "std": 74.48,
+      "median": 70.0,
+      "min": 10,
+      "max": 540,
+      "p25": 38.0,
+      "p75": 127.0,
+      "p90": 182.6,
+      "p95": 225.75,
+      "p99": 357.66
+    },
+    "summary_words": {
+      "mean": 20.28,
+      "std": 11.21,
+      "median": 18.0,
+      "min": 3,
+      "max": 59,
+      "p25": 12.0,
+      "p75": 26.0,
+      "p90": 36.0,
+      "p95": 43.0,
+      "p99": 53.83
+    },
+    "article_tokens": {
+      "mean": 136.21,
+      "std": 109.53,
+      "median": 104.0,
+      "min": 15,
+      "max": 754,
+      "p25": 56.25,
+      "p75": 184.0,
+      "p90": 270.9,
+      "p95": 332.25,
+      "p99": 545.43
+    },
+    "summary_tokens": {
+      "mean": 27.34,
+      "std": 15.12,
+      "median": 24.0,
+      "min": 4,
+      "max": 90,
+      "p25": 16.0,
+      "p75": 36.0,
+      "p90": 48.0,
+      "p95": 57.0,
+      "p99": 73.0
+    },
+    "turns": {
+      "mean": 10.83,
+      "std": 6.38,
+      "median": 9.0,
+      "min": 3,
+      "max": 30,
+      "p25": 6.0,
+      "p75": 14.0,
+      "p90": 21.0,
+      "p95": 23.0,
+      "p99": 28.0
+    },
+    "speakers": {
+      "mean": 2.39,
+      "std": 0.84,
+      "median": 2.0,
+      "min": 2,
+      "max": 12,
+      "p25": 2.0,
+      "p75": 3.0,
+      "p90": 3.0,
+      "p95": 4.0,
+      "p99": 6.0
+    },
+    "speakers_distribution": {
+      "2_speakers_pct": 74.08,
+      "3_speakers_pct": 17.73,
+      "4_plus_speakers_pct": 8.19,
+      "1_speaker_pct": 0.0
+    },
+    "compression": {
+      "word_ratio_pct_mean": 30.15,
+      "word_ratio_pct_median": 26.66,
+      "token_ratio_pct_mean": 26.88,
+      "token_ratio_pct_median": 23.93,
+      "compression_factor_mean": 4.8,
+      "compression_factor_median": 3.75
+    },
+    "truncation_bounds": {
+      "src_tokens_le_128_pct": 58.68,
+      "src_tokens_gt_128_pct": 41.32,
+      "tgt_tokens_le_64_pct": 97.56,
+      "tgt_tokens_gt_64_pct": 2.44
+    }
+  },
+  "test_stats": {
+    "num_samples": 814,
+    "article_chars": {
+      "mean": 515.08,
+      "std": 403.8,
+      "median": 398.5,
+      "min": 53,
+      "max": 2769,
+      "p25": 223.75,
+      "p75": 676.5,
+      "p90": 1039.6,
+      "p95": 1359.45,
+      "p99": 1895.22
+    },
+    "summary_chars": {
+      "mean": 109.07,
+      "std": 58.28,
+      "median": 97.0,
+      "min": 17,
+      "max": 300,
+      "p25": 64.0,
+      "p75": 142.0,
+      "p90": 192.7,
+      "p95": 221.35,
+      "p99": 279.87
+    },
+    "article_words": {
+      "mean": 96.04,
+      "std": 75.15,
+      "median": 74.0,
+      "min": 10,
+      "max": 516,
+      "p25": 43.0,
+      "p75": 126.0,
+      "p90": 192.4,
+      "p95": 253.05,
+      "p99": 352.48
+    },
+    "summary_words": {
+      "mean": 20.1,
+      "std": 10.63,
+      "median": 18.0,
+      "min": 4,
+      "max": 58,
+      "p25": 12.0,
+      "p75": 26.0,
+      "p90": 37.0,
+      "p95": 41.0,
+      "p99": 50.0
+    },
+    "article_tokens": {
+      "mean": 143.53,
+      "std": 109.99,
+      "median": 111.0,
+      "min": 16,
+      "max": 736,
+      "p25": 63.0,
+      "p75": 189.0,
+      "p90": 296.4,
+      "p95": 381.0,
+      "p99": 514.35
+    },
+    "summary_tokens": {
+      "mean": 27.17,
+      "std": 14.49,
+      "median": 24.0,
+      "min": 5,
+      "max": 98,
+      "p25": 16.0,
+      "p75": 35.0,
+      "p90": 47.0,
+      "p95": 56.0,
+      "p99": 69.0
+    },
+    "turns": {
+      "mean": 11.3,
+      "std": 6.34,
+      "median": 10.0,
+      "min": 3,
+      "max": 30,
+      "p25": 6.0,
+      "p75": 15.0,
+      "p90": 20.0,
+      "p95": 23.0,
+      "p99": 28.0
+    },
+    "speakers": {
+      "mean": 2.36,
+      "std": 0.83,
+      "median": 2.0,
+      "min": 2,
+      "max": 11,
+      "p25": 2.0,
+      "p75": 2.0,
+      "p90": 3.0,
+      "p95": 4.0,
+      "p99": 6.0
+    },
+    "speakers_distribution": {
+      "2_speakers_pct": 76.41,
+      "3_speakers_pct": 15.85,
+      "4_plus_speakers_pct": 7.74,
+      "1_speaker_pct": 0.0
+    },
+    "compression": {
+      "word_ratio_pct_mean": 28.77,
+      "word_ratio_pct_median": 25.0,
+      "token_ratio_pct_mean": 25.52,
+      "token_ratio_pct_median": 22.87,
+      "compression_factor_mean": 5.07,
+      "compression_factor_median": 4.0
+    },
+    "truncation_bounds": {
+      "src_tokens_le_128_pct": 56.88,
+      "src_tokens_gt_128_pct": 43.12,
+      "tgt_tokens_le_64_pct": 98.03,
+      "tgt_tokens_gt_64_pct": 1.97
+    }
+  }
+}
