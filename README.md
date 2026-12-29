@@ -128,7 +128,6 @@ These settings come from the training code and run logs. Validation numbers are 
 | Seed | 42 |
 | Beam search | Width 4, length penalty 0.5, repetition penalty 1.3, no repeated 3-grams, 8 to 80 tokens |
 
-**
 
 ## Diagnosing before scaling
 
