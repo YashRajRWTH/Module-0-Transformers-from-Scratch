@@ -1,0 +1,36 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: slimy-pencil-167_88M
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 1024
+  • Encoder Layers (Pre-LN) : 10
+  • Decoder Layers (Pre-LN) : 6
+  • Attention Heads         : 8 (head_dim: 128)
+  • FFN Expansion Dimension : 2048
+  • Dropout Rate            : 0.1
+  • Positional Encoding     : RoPE (rotary, self-attention only)
+  • Label Smoothing (train) : 0.1
+  • Feed-Forward Type       : swiglu
+  • Total Trainable Params  : 167,881,729 (~167.88M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 8 (1836 batches/epoch)
+  • Total Max Epochs        : 30
+  • Total Optimizer Steps   : 13,770
+  • Peak Learning Rate      : 0.0003 (Linear Warmup: 688 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Final Evaluation        : ON (best checkpoint, all 771 validation dialogues, beam=4)
+  • Best Checkpoint Target  : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\slimy-pencil-167_88M_best_model.pt
+  • Log File Target         : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\slimy-pencil-167_88M.txt
+===============================================================================================
+
+>>> EPOCH [01/30] <<<
+[ 20%] Epoch [01/30] Batch [367/1836] | Loss: 5.9633 (Avg: 8.5382) | LR: 3.97e-05 | VRAM peak 5.95 / resv 6.78 GB | 2.7 steps/s | 4,026 tok/s
+[ 40%] Epoch [01/30] Batch [734/1836] | Loss: 5.1648 (Avg: 6.9493) | LR: 7.98e-05 | VRAM peak 5.95 / resv 6.81 GB | 2.3 steps/s | 3,381 tok/s
+[ 60%] Epoch [01/30] Batch [1101/1836] | Loss: 4.3439 (Avg: 6.2252) | LR: 1.20e-04 | VRAM peak 5.95 / resv 6.83 GB | 2.3 steps/s | 3,321 tok/s

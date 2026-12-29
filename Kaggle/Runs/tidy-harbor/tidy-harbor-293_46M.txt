@@ -1,0 +1,50 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: tidy-harbor-293_46M
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 1024
+  • Encoder Layers (Pre-LN) : 12
+  • Decoder Layers (Pre-LN) : 8
+  • Attention Heads         : 16 (head_dim: 64)
+  • FFN Expansion Dimension : 4096
+  • Dropout Rate            : 0.1
+  • Positional Encoding     : RoPE (rotary, self-attention only)
+  • Label Smoothing (train) : 0.1
+  • Feed-Forward Type       : swiglu
+  • Total Trainable Params  : 293,460,993 (~293.46M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda:0 (Tesla T4)
+  • Parallel Processing     : nn.DataParallel over 2 GPUs: Tesla T4, Tesla T4
+  • Kaggle Environment      : True | Data Loader Workers: 4 | Optimizer state in checkpoints: False
+  • Batch Size              : 16 global (8 per GPU) x 2 accumulation = 32 effective (917 batches/epoch)
+  • Total Max Epochs        : 30
+  • Total Optimizer Steps   : 13,740
+  • Peak Learning Rate      : 0.0003 (Linear Warmup: 687 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Final Evaluation        : ON (best checkpoint, all 771 validation dialogues, beam=4)
+  • Best Checkpoint Target  : /kaggle/working/tidy-harbor-293_46M_best_model.pt
+  • Log File Target         : /kaggle/working/tidy-harbor-293_46M.txt
+===============================================================================================
+
+>>> EPOCH [01/30] <<<
+[ 20%] Epoch [01/30] Batch [183/917] | Loss: 5.7938 (Avg: 7.9311) | LR: 3.97e-05 | VRAM peak 10.78/7.29 / resv 11.50/7.78 GB | 0.7 steps/s | 1,950 tok/s
+[ 40%] Epoch [01/30] Batch [366/917] | Loss: 5.2807 (Avg: 6.5796) | LR: 7.99e-05 | VRAM peak 10.78/7.29 / resv 11.50/7.78 GB | 0.7 steps/s | 1,947 tok/s
+[ 60%] Epoch [01/30] Batch [549/917] | Loss: 4.3891 (Avg: 5.9441) | LR: 1.20e-04 | VRAM peak 10.80/7.29 / resv 11.50/7.78 GB | 0.7 steps/s | 1,950 tok/s
+[ 80%] Epoch [01/30] Batch [732/917] | Loss: 3.9479 (Avg: 5.5403) | LR: 1.60e-04 | VRAM peak 10.80/7.29 / resv 11.58/7.86 GB | 0.7 steps/s | 1,953 tok/s
+[100%] Epoch [01/30] Batch [915/917] | Loss: 4.6181 (Avg: 5.2640) | LR: 2.00e-04 | VRAM peak 10.80/7.29 / resv 11.58/7.86 GB | 0.7 steps/s | 1,960 tok/s
+[100%] Epoch [01/30] Batch [917/917] | Loss: 3.9226 (Avg: 5.2614) | LR: 2.00e-04 | VRAM peak 10.80/7.29 / resv 11.58/7.86 GB | 0.7 steps/s | 1,960 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [01/30] EVALUATION SUMMARY (1410.4s total):
+  • Train Loss         : 5.2614
+  • Val Loss           : 3.2420  |  Val Perplexity: 25.58
+  • Val Token Accuracy : 33.55%  |  Val Token Error: 66.45%
+  • Val Mean p_gen     : 0.591  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.2420)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/30] <<<

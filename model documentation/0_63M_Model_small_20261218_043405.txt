@@ -1,0 +1,80 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: 0_63M_Model_small_20261218_043405
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 64
+  • Encoder Layers (Pre-LN) : 2
+  • Decoder Layers (Pre-LN) : 1
+  • Attention Heads         : 2 (head_dim: 32)
+  • FFN Expansion Dimension : 128
+  • Dropout Rate            : 0.1
+  • Total Trainable Params  : 629,633 (~0.63M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 64 (230 batches/epoch)
+  • Total Max Epochs        : 3
+  • Total Optimizer Steps   : 690
+  • Peak Learning Rate      : 0.001 (Linear Warmup: 34 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Best Checkpoint Target  : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\0_63M_Model_small_20261218_043405_best_model.pt
+  • Log File Target         : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\0_63M_Model_small_20261218_043405.txt
+===============================================================================================
+
+>>> EPOCH [01/03] <<<
+[ 20%] Epoch [01/03] Batch [046/230] | Loss: 5.7304 (Avg: 6.4154) | LR: 9.99e-04 | VRAM: 0.17 GB | 9.4 steps/s | 111,142 tok/s
+[ 40%] Epoch [01/03] Batch [092/230] | Loss: 5.1696 (Avg: 5.8338) | LR: 9.81e-04 | VRAM: 0.18 GB | 10.2 steps/s | 120,114 tok/s
+[ 60%] Epoch [01/03] Batch [138/230] | Loss: 4.5841 (Avg: 5.4816) | LR: 9.39e-04 | VRAM: 0.17 GB | 10.7 steps/s | 125,517 tok/s
+[ 80%] Epoch [01/03] Batch [184/230] | Loss: 4.5758 (Avg: 5.2573) | LR: 8.76e-04 | VRAM: 0.16 GB | 11.0 steps/s | 129,147 tok/s
+[100%] Epoch [01/03] Batch [230/230] | Loss: 4.0922 (Avg: 5.0879) | LR: 7.95e-04 | VRAM: 0.08 GB | 11.2 steps/s | 131,609 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [01/03] EVALUATION SUMMARY (21.4s total):
+  • Train Loss         : 5.0879
+  • Val Loss           : 4.1974  |  Val Perplexity: 66.52
+  • Val Token Accuracy : 19.96%  |  Val Token Error: 80.04%
+  • Val Mean p_gen     : 0.480  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 4.1974)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/03] <<<
+[ 20%] Epoch [02/03] Batch [046/230] | Loss: 4.1259 (Avg: 4.2434) | LR: 7.00e-04 | VRAM: 0.18 GB | 11.7 steps/s | 136,778 tok/s
+[ 40%] Epoch [02/03] Batch [092/230] | Loss: 4.1098 (Avg: 4.1976) | LR: 5.95e-04 | VRAM: 0.17 GB | 11.8 steps/s | 138,140 tok/s
+[ 60%] Epoch [02/03] Batch [138/230] | Loss: 4.1581 (Avg: 4.1721) | LR: 4.86e-04 | VRAM: 0.17 GB | 11.8 steps/s | 138,813 tok/s
+[ 80%] Epoch [02/03] Batch [184/230] | Loss: 3.9516 (Avg: 4.1380) | LR: 3.77e-04 | VRAM: 0.17 GB | 11.8 steps/s | 139,804 tok/s
+[100%] Epoch [02/03] Batch [230/230] | Loss: 3.8210 (Avg: 4.1098) | LR: 2.74e-04 | VRAM: 0.09 GB | 11.8 steps/s | 138,652 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [02/03] EVALUATION SUMMARY (20.1s total):
+  • Train Loss         : 4.1098
+  • Val Loss           : 3.8632  |  Val Perplexity: 47.62
+  • Val Token Accuracy : 23.43%  |  Val Token Error: 76.57%
+  • Val Mean p_gen     : 0.490  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.8632)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [03/03] <<<
+[ 20%] Epoch [03/03] Batch [046/230] | Loss: 4.0798 (Avg: 3.9965) | LR: 1.82e-04 | VRAM: 0.17 GB | 11.5 steps/s | 139,080 tok/s
+[ 40%] Epoch [03/03] Batch [092/230] | Loss: 3.8579 (Avg: 3.9560) | LR: 1.05e-04 | VRAM: 0.18 GB | 11.7 steps/s | 138,449 tok/s
+[ 60%] Epoch [03/03] Batch [138/230] | Loss: 3.9731 (Avg: 3.9579) | LR: 4.77e-05 | VRAM: 0.14 GB | 11.8 steps/s | 139,852 tok/s
+[ 80%] Epoch [03/03] Batch [184/230] | Loss: 3.8313 (Avg: 3.9481) | LR: 1.21e-05 | VRAM: 0.17 GB | 11.8 steps/s | 140,497 tok/s
+[100%] Epoch [03/03] Batch [230/230] | Loss: 3.6955 (Avg: 3.9404) | LR: 1.00e-05 | VRAM: 0.09 GB | 11.9 steps/s | 140,001 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [03/03] EVALUATION SUMMARY (19.9s total):
+  • Train Loss         : 3.9404
+  • Val Loss           : 3.8239  |  Val Perplexity: 45.78
+  • Val Token Accuracy : 24.13%  |  Val Token Error: 75.87%
+  • Val Mean p_gen     : 0.495  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.8239)
+-----------------------------------------------------------------------------------------------
+
+===============================================================================================
+TRAINING COMPLETE (All 3 epochs completed). Best Val Loss: 3.8239
+Preserved latest 3 epoch checkpoints (epoch 1, epoch 2, epoch 3):
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\0_63M_Model_small_20261218_043405_epoch1.pt
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\0_63M_Model_small_20261218_043405_epoch2.pt
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\0_63M_Model_small_20261218_043405_epoch3.pt
+===============================================================================================
+
+[DOCUMENTATION SAVED] Full training log written to: 'D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\0_63M_Model_small_20261218_043405.txt'

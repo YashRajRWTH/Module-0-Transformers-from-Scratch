@@ -1,0 +1,47 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: rapid-engine-167_88M
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 1024
+  • Encoder Layers (Pre-LN) : 10
+  • Decoder Layers (Pre-LN) : 6
+  • Attention Heads         : 16 (head_dim: 64)
+  • FFN Expansion Dimension : 2048
+  • Dropout Rate            : 0.1
+  • Positional Encoding     : RoPE (rotary, self-attention only)
+  • Label Smoothing (train) : 0.1
+  • Feed-Forward Type       : swiglu
+  • Total Trainable Params  : 167,881,729 (~167.88M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 16 (918 batches/epoch)
+  • Total Max Epochs        : 30
+  • Total Optimizer Steps   : 13,770
+  • Peak Learning Rate      : 0.0003 (Linear Warmup: 688 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Final Evaluation        : ON (best checkpoint, all 771 validation dialogues, beam=4)
+  • Best Checkpoint Target  : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\rapid-engine-167_88M_best_model.pt
+  • Log File Target         : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\rapid-engine-167_88M.txt
+===============================================================================================
+
+>>> EPOCH [01/30] <<<
+[ 20%] Epoch [01/30] Batch [184/918] | Loss: 5.8071 (Avg: 8.5485) | LR: 4.01e-05 | VRAM: 1.97 GB | 0.0 steps/s | 34 tok/s
+[ 40%] Epoch [01/30] Batch [368/918] | Loss: 5.4577 (Avg: 6.9603) | LR: 8.02e-05 | VRAM: 1.97 GB | 0.0 steps/s | 19 tok/s
+[ 60%] Epoch [01/30] Batch [552/918] | Loss: 4.3629 (Avg: 6.2399) | LR: 1.20e-04 | VRAM: 1.98 GB | 0.0 steps/s | 25 tok/s
+[ 80%] Epoch [01/30] Batch [736/918] | Loss: 4.1649 (Avg: 5.7825) | LR: 1.60e-04 | VRAM: 1.96 GB | 0.0 steps/s | 29 tok/s
+[100%] Epoch [01/30] Batch [918/918] | Loss: 3.7503 (Avg: 5.4670) | LR: 2.00e-04 | VRAM: 1.96 GB | 0.0 steps/s | 31 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [01/30] EVALUATION SUMMARY (88028.6s total):
+  • Train Loss         : 5.4670
+  • Val Loss           : 3.2481  |  Val Perplexity: 25.74
+  • Val Token Accuracy : 33.72%  |  Val Token Error: 66.28%
+  • Val Mean p_gen     : 0.586  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.2481)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/30] <<<

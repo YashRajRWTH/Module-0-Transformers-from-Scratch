@@ -1,0 +1,99 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: hidden-donkey-0_63M
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 64
+  • Encoder Layers (Pre-LN) : 2
+  • Decoder Layers (Pre-LN) : 1
+  • Attention Heads         : 2 (head_dim: 32)
+  • FFN Expansion Dimension : 128
+  • Dropout Rate            : 0.1
+  • Total Trainable Params  : 629,633 (~0.63M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 64 (230 batches/epoch)
+  • Total Max Epochs        : 3
+  • Total Optimizer Steps   : 690
+  • Peak Learning Rate      : 0.001 (Linear Warmup: 34 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Final Evaluation        : ON (best checkpoint, all 771 validation dialogues, beam=4)
+  • Best Checkpoint Target  : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\hidden-donkey-0_63M_best_model.pt
+  • Log File Target         : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\hidden-donkey-0_63M.txt
+===============================================================================================
+
+>>> EPOCH [01/03] <<<
+[ 20%] Epoch [01/03] Batch [046/230] | Loss: 5.7304 (Avg: 6.4154) | LR: 9.99e-04 | VRAM: 0.17 GB | 10.6 steps/s | 125,390 tok/s
+[ 40%] Epoch [01/03] Batch [092/230] | Loss: 5.1696 (Avg: 5.8338) | LR: 9.81e-04 | VRAM: 0.18 GB | 11.1 steps/s | 130,239 tok/s
+[ 60%] Epoch [01/03] Batch [138/230] | Loss: 4.5841 (Avg: 5.4816) | LR: 9.39e-04 | VRAM: 0.17 GB | 11.4 steps/s | 133,732 tok/s
+[ 80%] Epoch [01/03] Batch [184/230] | Loss: 4.5759 (Avg: 5.2573) | LR: 8.76e-04 | VRAM: 0.16 GB | 11.5 steps/s | 135,766 tok/s
+[100%] Epoch [01/03] Batch [230/230] | Loss: 4.0922 (Avg: 5.0879) | LR: 7.95e-04 | VRAM: 0.08 GB | 11.6 steps/s | 137,330 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [01/03] EVALUATION SUMMARY (20.3s total):
+  • Train Loss         : 5.0879
+  • Val Loss           : 4.1974  |  Val Perplexity: 66.51
+  • Val Token Accuracy : 19.96%  |  Val Token Error: 80.04%
+  • Val Mean p_gen     : 0.480  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 4.1974)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/03] <<<
+[ 20%] Epoch [02/03] Batch [046/230] | Loss: 4.1256 (Avg: 4.2434) | LR: 7.00e-04 | VRAM: 0.18 GB | 7.9 steps/s | 91,701 tok/s
+[ 40%] Epoch [02/03] Batch [092/230] | Loss: 4.1096 (Avg: 4.1976) | LR: 5.95e-04 | VRAM: 0.17 GB | 7.3 steps/s | 85,572 tok/s
+[ 60%] Epoch [02/03] Batch [138/230] | Loss: 4.1581 (Avg: 4.1721) | LR: 4.86e-04 | VRAM: 0.17 GB | 7.0 steps/s | 81,926 tok/s
+[ 80%] Epoch [02/03] Batch [184/230] | Loss: 3.9514 (Avg: 4.1379) | LR: 3.77e-04 | VRAM: 0.17 GB | 6.8 steps/s | 80,138 tok/s
+[100%] Epoch [02/03] Batch [230/230] | Loss: 3.8212 (Avg: 4.1097) | LR: 2.74e-04 | VRAM: 0.09 GB | 6.7 steps/s | 78,826 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [02/03] EVALUATION SUMMARY (35.8s total):
+  • Train Loss         : 4.1097
+  • Val Loss           : 3.8631  |  Val Perplexity: 47.61
+  • Val Token Accuracy : 23.47%  |  Val Token Error: 76.53%
+  • Val Mean p_gen     : 0.491  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.8631)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [03/03] <<<
+[ 20%] Epoch [03/03] Batch [046/230] | Loss: 4.0796 (Avg: 3.9965) | LR: 1.82e-04 | VRAM: 0.17 GB | 10.5 steps/s | 126,433 tok/s
+[ 40%] Epoch [03/03] Batch [092/230] | Loss: 3.8580 (Avg: 3.9560) | LR: 1.05e-04 | VRAM: 0.18 GB | 11.2 steps/s | 131,593 tok/s
+[ 60%] Epoch [03/03] Batch [138/230] | Loss: 3.9730 (Avg: 3.9578) | LR: 4.77e-05 | VRAM: 0.14 GB | 11.4 steps/s | 134,919 tok/s
+[ 80%] Epoch [03/03] Batch [184/230] | Loss: 3.8310 (Avg: 3.9481) | LR: 1.21e-05 | VRAM: 0.17 GB | 11.5 steps/s | 136,761 tok/s
+[100%] Epoch [03/03] Batch [230/230] | Loss: 3.6958 (Avg: 3.9403) | LR: 1.00e-05 | VRAM: 0.09 GB | 11.6 steps/s | 136,909 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [03/03] EVALUATION SUMMARY (20.4s total):
+  • Train Loss         : 3.9403
+  • Val Loss           : 3.8238  |  Val Perplexity: 45.78
+  • Val Token Accuracy : 24.11%  |  Val Token Error: 75.89%
+  • Val Mean p_gen     : 0.495  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.8238)
+-----------------------------------------------------------------------------------------------
+
+===============================================================================================
+TRAINING COMPLETE (All 3 epochs completed). Best Val Loss: 3.8238
+Preserved latest 3 epoch checkpoints (epoch 1, epoch 2, epoch 3):
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\hidden-donkey-0_63M_epoch1.pt
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\hidden-donkey-0_63M_epoch2.pt
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\hidden-donkey-0_63M_epoch3.pt
+===============================================================================================
+
+===============================================================================================
+FINAL EVALUATION: loading BEST checkpoint (epoch 3) and scoring 771 validation dialogues (beam=4) ...
+FINAL SCORES (best epoch = 3, took 7.3 min):
+  • val/rouge1                :    28.45
+  • val/rouge2                :     6.11
+  • val/rougeL                :    23.00
+  • val/bleu                  :     1.13
+  • val/chrf                  :    16.88
+  • val/entity_precision      :    88.46
+  • val/entity_recall         :    38.02
+  • val/novel_bigram_pred     :    86.64
+  • val/novel_bigram_ref      :    74.89
+  • val/length_ratio          :     0.36
+  • val/repeat_trigram_rate   :     0.00
+  • val/empty_rate            :     0.00
+  • val/maxlen_rate           :     0.00
+===============================================================================================
+
+[DOCUMENTATION SAVED] Full training log written to: 'D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\hidden-donkey-0_63M.txt'

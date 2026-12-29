@@ -1,0 +1,102 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: bouncy-cactus-0_63M
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 64
+  • Encoder Layers (Pre-LN) : 2
+  • Decoder Layers (Pre-LN) : 1
+  • Attention Heads         : 2 (head_dim: 32)
+  • FFN Expansion Dimension : 128
+  • Dropout Rate            : 0.1
+  • Positional Encoding     : RoPE (rotary, self-attention only)
+  • Label Smoothing (train) : 0.1
+  • Feed-Forward Type       : swiglu
+  • Total Trainable Params  : 630,593 (~0.63M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda (NVIDIA GeForce RTX 4060 Laptop GPU)
+  • Batch Size              : 64 (230 batches/epoch)
+  • Total Max Epochs        : 3
+  • Total Optimizer Steps   : 690
+  • Peak Learning Rate      : 0.001 (Linear Warmup: 34 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Final Evaluation        : ON (best checkpoint, all 771 validation dialogues, beam=4)
+  • Best Checkpoint Target  : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\bouncy-cactus-0_63M_best_model.pt
+  • Log File Target         : D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\bouncy-cactus-0_63M.txt
+===============================================================================================
+
+>>> EPOCH [01/03] <<<
+[ 20%] Epoch [01/03] Batch [046/230] | Loss: 6.2457 (Avg: 6.8522) | LR: 9.99e-04 | VRAM: 0.17 GB | 9.7 steps/s | 114,171 tok/s
+[ 40%] Epoch [01/03] Batch [092/230] | Loss: 5.6887 (Avg: 6.3035) | LR: 9.81e-04 | VRAM: 0.18 GB | 9.6 steps/s | 112,404 tok/s
+[ 60%] Epoch [01/03] Batch [138/230] | Loss: 5.1409 (Avg: 5.9850) | LR: 9.39e-04 | VRAM: 0.17 GB | 9.6 steps/s | 112,979 tok/s
+[ 80%] Epoch [01/03] Batch [184/230] | Loss: 5.0804 (Avg: 5.7694) | LR: 8.76e-04 | VRAM: 0.16 GB | 9.6 steps/s | 113,399 tok/s
+[100%] Epoch [01/03] Batch [230/230] | Loss: 4.6436 (Avg: 5.6056) | LR: 7.95e-04 | VRAM: 0.09 GB | 9.7 steps/s | 114,151 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [01/03] EVALUATION SUMMARY (24.5s total):
+  • Train Loss         : 5.6056
+  • Val Loss           : 4.0845  |  Val Perplexity: 59.41
+  • Val Token Accuracy : 21.92%  |  Val Token Error: 78.08%
+  • Val Mean p_gen     : 0.532  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 4.0845)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/03] <<<
+[ 20%] Epoch [02/03] Batch [046/230] | Loss: 4.6777 (Avg: 4.7988) | LR: 7.00e-04 | VRAM: 0.18 GB | 10.0 steps/s | 116,436 tok/s
+[ 40%] Epoch [02/03] Batch [092/230] | Loss: 4.5973 (Avg: 4.7437) | LR: 5.95e-04 | VRAM: 0.17 GB | 9.5 steps/s | 110,700 tok/s
+[ 60%] Epoch [02/03] Batch [138/230] | Loss: 4.6226 (Avg: 4.7075) | LR: 4.86e-04 | VRAM: 0.17 GB | 9.5 steps/s | 112,038 tok/s
+[ 80%] Epoch [02/03] Batch [184/230] | Loss: 4.4466 (Avg: 4.6667) | LR: 3.77e-04 | VRAM: 0.17 GB | 9.5 steps/s | 111,707 tok/s
+[100%] Epoch [02/03] Batch [230/230] | Loss: 4.3655 (Avg: 4.6343) | LR: 2.74e-04 | VRAM: 0.09 GB | 9.5 steps/s | 111,456 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [02/03] EVALUATION SUMMARY (25.1s total):
+  • Train Loss         : 4.6343
+  • Val Loss           : 3.5918  |  Val Perplexity: 36.30
+  • Val Token Accuracy : 28.69%  |  Val Token Error: 71.31%
+  • Val Mean p_gen     : 0.540  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.5918)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [03/03] <<<
+[ 20%] Epoch [03/03] Batch [046/230] | Loss: 4.5553 (Avg: 4.4905) | LR: 1.82e-04 | VRAM: 0.17 GB | 9.5 steps/s | 115,148 tok/s
+[ 40%] Epoch [03/03] Batch [092/230] | Loss: 4.3304 (Avg: 4.4481) | LR: 1.05e-04 | VRAM: 0.18 GB | 9.6 steps/s | 113,095 tok/s
+[ 60%] Epoch [03/03] Batch [138/230] | Loss: 4.4407 (Avg: 4.4486) | LR: 4.77e-05 | VRAM: 0.14 GB | 9.6 steps/s | 113,424 tok/s
+[ 80%] Epoch [03/03] Batch [184/230] | Loss: 4.3350 (Avg: 4.4403) | LR: 1.21e-05 | VRAM: 0.17 GB | 9.5 steps/s | 113,276 tok/s
+[100%] Epoch [03/03] Batch [230/230] | Loss: 4.2198 (Avg: 4.4316) | LR: 1.00e-05 | VRAM: 0.09 GB | 9.5 steps/s | 112,202 tok/s
+-----------------------------------------------------------------------------------------------
+EPOCH [03/03] EVALUATION SUMMARY (24.8s total):
+  • Train Loss         : 4.4316
+  • Val Loss           : 3.5210  |  Val Perplexity: 33.82
+  • Val Token Accuracy : 30.29%  |  Val Token Error: 69.71%
+  • Val Mean p_gen     : 0.540  (1.0 = always generates, 0.0 = always copies)
+  >>> New BEST model saved! (Val Loss: 3.5210)
+-----------------------------------------------------------------------------------------------
+
+===============================================================================================
+TRAINING COMPLETE (All 3 epochs completed). Best Val Loss: 3.5210
+Preserved latest 3 epoch checkpoints (epoch 1, epoch 2, epoch 3):
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\bouncy-cactus-0_63M_epoch1.pt
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\bouncy-cactus-0_63M_epoch2.pt
+  • D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\artifacts\bouncy-cactus-0_63M_epoch3.pt
+===============================================================================================
+
+===============================================================================================
+FINAL EVALUATION: loading BEST checkpoint (epoch 3) and scoring 771 validation dialogues (beam=4) ...
+FINAL SCORES (best epoch = 3, took 2.8 min):
+  • val/rouge1                :    28.38
+  • val/rouge2                :     8.36
+  • val/rougeL                :    23.73
+  • val/bleu                  :     1.70
+  • val/chrf                  :    18.30
+  • val/entity_precision      :    88.99
+  • val/entity_recall         :    44.04
+  • val/novel_bigram_pred     :    77.15
+  • val/novel_bigram_ref      :    74.89
+  • val/length_ratio          :     0.36
+  • val/repeat_trigram_rate   :     0.00
+  • val/empty_rate            :     0.00
+  • val/maxlen_rate           :     0.00
+===============================================================================================
+
+[DOCUMENTATION SAVED] Full training log written to: 'D:\College\LLM\LLM Learning\Module 0\Module-0-Transformers-from-Scratch\model documentation\bouncy-cactus-0_63M.txt'

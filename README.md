@@ -1,417 +1,264 @@
-# Module 0: Transformers from Scratch — Abstractive Dialogue Summarization
+# Transformer from Scratch : Abstractive Dialogue Summarization
 
-A PyTorch **encoder–decoder Transformer built from first principles** (random initialization, no pretrained weights, no pretrained tokenizer) that summarizes chat conversations from the [SAMSum](https://huggingface.co/datasets/knkarthick/samsum) dataset.
+An encoder-decoder Transformer that has been written, trained, debugged and evaluated from first principles in PyTorch. It reads a multi-speaker chat and writes a short summary. There are no pretrained weights, no pretrained tokenizer and no `nn.Transformer`: attention, rotary embeddings, SwiGLU, the pointer-generator copy head and beam search are all implemented from scratch.
 
-The project started as a vanilla Transformer. It then went through a diagnose-and-fix cycle: the baseline hallucinated names, truncated most of its inputs, and ignored the encoder. Each failure was measured, traced to a root cause, and fixed with a specific technique. The final model is a **Pre-LN, asymmetric, weight-tied Transformer with a Pointer-Generator copy head, speaker-aware inputs and beam-search decoding**.
+**Skills : Transformers · PyTorch · RoPE · SwiGLU · Pointer-Generator · Beam Search · Multi-GPU Parallel Training (DataParallel, 2× T4) · Comet / W&B Model Tracking**
 
-> **Status:** the architecture, data pipeline, diagnostics and training runs are complete. A formal held-out **ROUGE evaluation on the test set has not been run yet** (see [Roadmap](#-roadmap--known-limitations)). All numbers below are cross-entropy / perplexity / token accuracy from the training logs, plus qualitative samples.
+## Results at a glance
 
----
+Measured on 771 validation dialogues (that do not appear in the training set).
 
-## 📑 Table of Contents
-
-1. [Project Overview](#-project-overview)
-2. [Final Architecture (Updated Diagram)](#-final-architecture-updated-diagram)
-3. [Dataset & Preprocessing](#-dataset--preprocessing)
-4. [The Journey: Vanilla Transformer → Final Model](#-the-journey-vanilla-transformer--final-model)
-5. [Issues Faced & Concepts Used to Fix Them (Summary Table)](#-issues-faced--concepts-used-to-fix-them)
-6. [Detailed Description of Every Update](#-detailed-description-of-every-update)
-7. [Diagnostic Audits](#-diagnostic-audits)
-8. [Model-Size Experiments & Results](#-model-size-experiments--results)
-9. [Qualitative Results: Before vs After](#-qualitative-results-before-vs-after)
-10. [Training Recipe](#-training-recipe)
-11. [Inference](#-inference)
-12. [Repository Structure](#-repository-structure)
-13. [Getting Started](#-getting-started)
-14. [Roadmap & Known Limitations](#-roadmap--known-limitations)
-15. [License](#-license)
-
----
-
-## 📌 Project Overview
-
-**Task:** abstractive summarization of multi-speaker chat dialogues. Given a conversation such as
-
-```text
-Amanda: I baked cookies. Do you want some?
-Jerry: Sure!
-Amanda: I'll bring you tomorrow :-)
-```
-
-the model generates a *new* sentence, not a copy of an input line:
-
-```text
-Amanda baked cookies and will bring Jerry some tomorrow.
-```
-
-**Constraints that shaped every decision**
-
-| Constraint | Detail |
-| :--- | :--- |
-| From scratch | No pretrained weights (BERT/T5/BART/GPT), no pretrained tokenizer, no inference API. |
-| Local hardware | Intel i7, 16 GB RAM, **RTX 4060 Laptop GPU (8 GB VRAM)**, Windows. Large runs were later moved to Kaggle (2× Tesla T4). |
-| Data hygiene | Tokenizer trained **only** on the training split; no dialogue shared between splits. |
-| Diagnose first | Verify data alignment, masks and gradient flow before adding model capacity. |
-
----
-
-## 🏛️ Final Architecture (Updated Diagram)
-
-### End-to-end system
-
-```mermaid
-flowchart TD
-    subgraph DATA["Data pipeline (text_processing_p2.ipynb)"]
-        RAW["SAMSum raw JSON<br/>train 14,731 / val 818 / test 819"] --> CLEAN["Whitespace clean, drop degenerate rows, de-duplicate"]
-        CLEAN --> LEAK["Cross-split leakage removal<br/>val 818 to 771, test 814 to 768"]
-        LEAK --> FMT["DialogueFormatter<br/>speaker_N and turn tags"]
-        FMT --> TOK["WordPiece tokenizer<br/>8,000 vocab, 15 special tokens,<br/>trained on train split only"]
-        TOK --> DL["Dataset + dynamic-padding DataLoader<br/>MAX_SRC_LEN 400 / MAX_TGT_LEN 80"]
-    end
-
-    subgraph MODEL["Model (model_training_p3.ipynb)"]
-        DL --> EMB["Shared token embedding<br/>x sqrt d_model + positional encoding<br/>tied across encoder, decoder, output head"]
-        EMB --> ENC["Encoder: N Pre-LN blocks<br/>self-attention + FFN"]
-        ENC -->|"keys / values"| DEC["Decoder: M Pre-LN blocks<br/>causal self-attn, cross-attn, FFN"]
-        EMB -->|"shifted target"| DEC
-        DEC --> HEAD["Tied linear head + softmax<br/>P_vocab"]
-        DEC -->|"cross-attention weights alpha"| COPY["Copy distribution<br/>over source tokens"]
-        DEC -->|"context h*, state s, embedding x"| PGEN["p_gen switch<br/>sigmoid of linear 3 x d_model to 1"]
-        HEAD --> MIX["Final distribution<br/>p_gen * P_vocab + (1 - p_gen) * scatter_add of alpha"]
-        COPY --> MIX
-        PGEN --> MIX
-    end
-
-    subgraph RUN["Training and inference"]
-        MIX --> LOSS["NLL loss on mixture, PAD ignored"]
-        LOSS --> OPT["AdamW + warmup/cosine LR + grad clip<br/>early stopping, patience 3"]
-        MIX --> BEAM["Beam search<br/>width 4, length penalty, repetition penalty,<br/>no-repeat 3-gram"]
-        BEAM --> OUT["Abstractive summary"]
-    end
-```
-
-### Inside one decoding step (Pointer-Generator)
-
-```mermaid
-flowchart LR
-    S["Decoder state s_t"] --> PV["P_vocab: softmax over 8,000 subwords"]
-    E["Encoder states h_i"] --> A["Cross-attention alpha_t,i over source positions"]
-    S --> A
-    A --> H["Context vector h*_t"]
-    H --> G["p_gen = sigmoid(W [h*_t, s_t, x_t] + b)"]
-    S --> G
-    X["Current input embedding x_t"] --> G
-    PV --> F["P(w) = p_gen * P_vocab(w) + (1 - p_gen) * sum of alpha_t,i where x_i = w"]
-    A --> F
-    G --> F
-    F --> W["Next token: generated or copied from the dialogue"]
-```
-
-### Vanilla vs final
-
-| Component | Vanilla baseline | Final model |
-| :--- | :--- | :--- |
-| Norm placement | Post-LN | **Pre-LN** |
-| Depth | 4 encoder / 4 decoder (symmetric) | **Asymmetric**, encoder deeper than decoder (e.g. 6/2, 8/4, 10/6) |
-| Embeddings | 3 separate tables | **One shared table** (encoder = decoder = output head) |
-| Output layer | Softmax over vocab only | **Pointer-Generator**: vocab + copy-from-source mixture |
-| Input format | Plain `Name: text` | **Speaker-tagged turns** (`<speaker_k> Name : text <turn>`) |
-| Source length | 128 tokens (43% of dialogues cut) | **400 tokens** (about 3.5% cut) |
-| Embedding init | PyTorch default N(0, 1) | **N(0, d_model^-0.5)** |
-| Splits | Contained leaked duplicates | **Zero overlap** across train/val/test |
-| Decoding | Greedy | **Beam search** with repetition control |
-| Training control | Fixed epochs | **Warmup + cosine LR, selective weight decay, grad clip, early stopping** |
-
----
-
-## 📚 Dataset & Preprocessing
-
-**Dataset:** SAMSum (`knkarthick/samsum`), human-written summaries of messenger-style chats. The earlier brief (`antigravity.md`) considered a different candidate; SAMSum was adopted because its dialogue format directly motivates the speaker-aware and copy-based upgrades below.
-
-| Split | Raw | Processed | After leakage removal |
+| | Baseline (8.9M) | **With RoPE, Init Fix, Beam-Search <br>and Point-Generators (8.9M)** | Change |
 | :--- | ---: | ---: | ---: |
-| Train | 14,731 | 14,685 | 14,685 |
-| Validation | 818 | 818 | **771** (47 train-duplicates removed) |
-| Test | 819 | 814 | **768** (46 train/val-duplicates removed) |
+| Validation perplexity | 16.14 | **11.97** | **−26%** |
+| Validation token accuracy | 40.8% | **49.3%** | **+8.5 pts** |
+| ROUGE-2 | 14.19 | **17.35** | **+22%** |
+| Names in summaries that are not in the chat | 11.8% | **1.3%** | **9× fewer** |
 
-Training-set text statistics (`dataset_metrics.json`): dialogues average about 503 characters (median 394, p95 1,272, max 4,160); summaries average about 110 characters (max 300). In tokens, dialogues average 138.8 (p95 = 347, max = 1,118) and summaries about 27 (p95 = 58).
+- **An 8.9M-parameter model matched one 33× larger.** It trains in about 22 minutes on a laptop GPU (RTX 4060, 8 GB).
+- **It clearly beats the extractive baseline.** ROUGE-2 is 17.35, against 10.17 for copying the first three messages (Lead-3).
+- **Trained models from 0.63M to 294M parameters**, on one laptop GPU and on two Kaggle T4s.
+- **Parallel processing on 2 GPUs.** The 294M-parameter models were trained with data parallelism (`nn.DataParallel`), splitting every batch across two Tesla T4s.
 
-**Pipeline** (`text_processing.ipynb` → `text_processing_p2.ipynb`):
+## What improved the model
 
-1. Load raw JSON splits (downloaded from Hugging Face on first run, cached to `data/raw/`).
-2. `clean_text`: collapse repeated spaces/tabs and blank lines. Punctuation, numbers, stop words and casing are deliberately **kept**, because a generative model needs them (the notebook documents each skipped classical-NLP step and why).
-3. Drop null/degenerate rows (dialogue under 10 words, summary under 3 words) and de-duplicate.
-4. Train a **WordPiece** tokenizer from scratch (NFKC normalizer, whitespace pre-tokenizer, WordPiece decoder, vocab size 8,000, `min_frequency=2`) on the training split only.
-5. Reserve 15 fixed special-token IDs (see below) and save to `data/processed/tokenizer.json`.
-6. Apply the idempotent `DialogueFormatter` (speaker/turn tags) and cross-split de-duplication.
-7. Build a PyTorch `Dataset` + collate function with **dynamic per-batch padding**, teacher-forcing shift, padding mask and causal mask.
+On the 8.9M model we changed one thing per run, with a fixed seed and the same evaluation code. Two ideas worked by a wide margin.
 
-**Special tokens (fixed IDs):**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/what_helped_dark.png">
+  <img alt="Change on the 8.9M model from three steps. RoPE adds 8.6 points of token accuracy, 3.05 ROUGE-2 and 9.5 points of name precision; the attention-dropout fix and label smoothing are within noise." src="assets/what_helped_light.png">
+</picture>
 
-| ID | Token | Purpose |
-| ---: | :--- | :--- |
-| 0 | `<PAD>` | Batch alignment; ignored in loss. |
-| 1 | `<UNK>` | Unknown fallback. |
-| 2 | `<SOS>` | Starts decoding. |
-| 3 | `<EOS>` | Ends decoding. |
-| 4–12 | `<speaker_1>` … `<speaker_9>` | Per-conversation speaker identity, assigned in order of first appearance. |
-| 13 | `<speaker_n>` | Fallback for the 10th and later speakers. |
-| 14 | `<turn>` | End-of-utterance delimiter. |
+**Rotary position embeddings (RoPE)** replaced sinusoidal positions in self-attention and added no parameters. On the 8.9M model, compared with the previous run:
 
----
+| 8.9M model | Before RoPE | With RoPE |
+| :--- | ---: | ---: |
+| Validation loss | 2.81 | **2.48** |
+| Validation perplexity | 16.54 | **11.97** |
+| Validation token accuracy | 40.7% | **49.3%** |
+| ROUGE-1 / 2 / L | 38.18 / 14.30 / 31.14 | **39.51 / 17.35 / 33.04** |
+| Name precision | 89.2% | **98.7%** |
 
-## 🧭 The Journey: Vanilla Transformer → Final Model
+### Training curves
 
-| Stage | Notebook(s) | What happened |
-| :--- | :--- | :--- |
-| 1. Data & tokenizer | `text_processing.ipynb` | Load SAMSum, clean, train WordPiece tokenizer (4 special tokens). |
-| 2. Vanilla Transformer | `model_training_p1.ipynb` | Hand-written Positional Encoding, Multi-Head Attention, FFN, Encoder/Decoder blocks, Transformer; trained 11.7M and 25.79M Post-LN models. Beam search added to `run_model_inference`. |
-| 3. Diagnosis | `model_training_p1_verification.ipynb` | Reproduced failures (name hallucination, n-gram hijacking, role reversal) and ran four audits that located the root causes. |
-| 4. Fix plan | `Model Fixes/` | Three LLM-assisted write-ups (GPT, Gemini, and a merged master blueprint) turned the findings into a phased plan. The merged document also keeps a running progress log. |
-| 5. Data & tokenizer v2 | `text_processing_p2.ipynb` | Speaker/turn special tokens in the tokenizer. |
-| 6. Refactor | `model_training_p2.ipynb` | Pre-LN blocks, asymmetric stacks, 3-way weight tying, dialogue formatter, longer sequence limits, leakage removal, Pointer-Generator head. |
-| 7. Scaling study | `model_training_p3.ipynb` | Embedding-init fix, overfit sanity test, grid of model sizes from 0.6M to 167.8M parameters, early stopping. |
-| 8. Multi-GPU | `model_training_p4_parallel_processing.ipynb` (+ `Kaggle/`) | `DataParallel` on 2× Tesla T4 on Kaggle, 293.73M-parameter configuration. |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/training_curves_dark.png">
+  <img alt="Validation perplexity and token accuracy per epoch for 13 runs. The three RoPE runs reach perplexity near 12 and accuracy of 48 to 49 percent; the ten sinusoidal runs stay above perplexity 15 and below 43 percent accuracy." src="assets/training_curves_light.png">
+</picture>
 
----
+<sub>Not plotted: runs that failed or were trained before the initialization fix, short pipeline checks, interrupted runs, and one repeat of the 0.63M model. The 0.63M curve continues to epoch 30 (perplexity 23.6), and the 294M sinusoidal run was logged for 6 epochs only (early stopping due to plateau of val loss).</sub>
 
-## 🧩 Issues Faced & Concepts Used to Fix Them
+### Scaling study
 
-| # | Issue / symptom observed | Root cause | Concept / technique used | Outcome |
-| :-: | :--- | :--- | :--- | :--- |
-| 1 | **Entity hallucination**: summary of Nathaniel's dialogue said *"Dale is in the doctor's been sick…"*; Nigel/Brett's said *"…season of Thrones"*. | Rare names compete with frequent training collocations in an 8k vocab; the decoder behaved like an unconditioned language model. | **Pointer-Generator copy mechanism** (See et al., 2017): `p_gen` switch mixing vocab distribution with a cross-attention copy distribution via `scatter_add`. | Names now come from the source: *"Nathaniel didn't sleep well…"*, *"Nigel watched … True Detective season."* |
-| 2 | **N-gram collocation hijacking** (`season of` → `Thrones`). | Greedy decoding committed to the strongest statistical bigram. | Copy head (above) plus **beam search** (width 4), **repetition penalty**, **no-repeat 3-gram blocking**. | The Thrones hijack disappears; fewer cyclic phrases. |
-| 3 | **Compounding errors / ungrammatical output** at inference. | Greedy `argmax` commits permanently to each token (exposure bias: trained on gold history, run on its own). | **Beam search** with length-normalised scoring, min target length. | More fluent, complete summaries (zero retraining needed). |
-| 4 | **43% of training dialogues truncated** at `max_src_len=128`. | The decisive last turns were cut, so the model was trained to predict facts it never saw. | **Sequence-length audit** and increase to `MAX_SRC_LEN` 384/400, `MAX_TGT_LEN` 80; dynamic padding keeps short batches cheap. | Truncation 42.96% → 3.51% (train). |
-| 5 | **Train/val/test leakage**: 47 val and 46 test dialogues duplicated in train. | Dataset overlap. | **Cross-split de-duplication** with a re-check. | 0 duplicates; val 771, test 768. |
-| 6 | **Weak source conditioning**: shuffling dialogues across a batch raised loss only 3.75 → 5.12 (1.37×). | Decoder relied on its own language prior. | **Shuffled-source cross-attention test** to detect it; **asymmetric 6-enc/2-dec** stack to fix it. | Shallow decoder cannot memorise templates and must read the encoder. |
-| 7 | **Cross-attention gradient starvation**: grad-norm ratio cross-attn / self-attn = 0.413. | Post-LN attenuates gradients through stacked LayerNorms. | **Pre-LN** residual stream (`x + Sublayer(LN(x))`) giving an identity gradient highway. | Stable training of much deeper stacks (up to 12 enc / 8 dec). |
-| 8 | **Parameter waste**: three separate 8000×384 matrices (about 9.2M, about 35% of 25.8M). | Decoupled encoder/decoder/output embeddings. | **3-way weight tying** (Press & Wolf, 2017). | −6.14M parameters; 25.79M → 18.45M together with the layer shift. |
-| 9 | **Role reversal**: *"Alex will be late…"* when Sam was late. | Speaker names were plain tokens with no structure. | **Speaker-turn markers**: `<speaker_k>` and `<turn>` special tokens via `DialogueFormatter`. | Fixed landmarks for who-said-what; checked by idempotency assertions. |
-| 10 | **Validation plateau** (val loss 4.536, PPL about 93) while train loss kept falling. | Memorisation of 14k samples. | **Early stopping** (patience 3, min-delta 0.001), best-checkpoint saving, weight decay, dropout. | Training halts at the best epoch (6–9 for large models). |
-| 11 | **Initial loss of 11–13** (worse than uniform guessing, ln 8000 = 8.99); some runs stalled at val loss about 10.7. | Default N(0,1) embeddings × √d_model, tied to the output head, produced huge initial logits. | **Transformer embedding init** `N(0, d_model^-0.5)` with a zeroed PAD row. | Initial loss about 5.8; runs converge normally (val about 2.7–3.2). |
-| 12 | **Unstable / unverified training code.** | No way to know whether a bug or lack of capacity caused bad loss. | **Verification suite**: 1-batch gradient step, **64-sample extreme overfit test**, tensor/mask contract checks, probability-sum check (`final_dist.sum == 1`). | Confidence that failures were modelling, not plumbing. |
-| 13 | **Optimisation instability** on larger models. | Raw LR, no schedule, no clipping. | **AdamW** (β=0.9/0.98) with **selective weight decay**, **linear warmup (5%) + cosine decay**, **grad-norm clipping 1.0**, **gradient accumulation**. | Smooth, monotone loss curves. |
-| 14 | **Training too slow on the 8 GB laptop GPU** (the 167.8M model took roughly 2.5 h/epoch). | Hardware limit. | Moved to **Kaggle 2× Tesla T4** with `nn.DataParallel`, `num_workers`, `drop_last`, DataParallel-safe checkpoint loading. | 293.7M model trains at about 22 min/epoch. |
-| 15 | **No model beyond ~9M helped** (val loss flat from 8.9M to 293M parameters). | Only 14.7k training dialogues. | **Scaling study** across 13 runs to find the data-limited regime. | Evidence-based guidance: improve data/regularisation, not size. |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/scaling_dark.png">
+  <img alt="Best validation perplexity against model size. Sinusoidal models flatten near 15 to 16 from 8.9M parameters upward. RoPE models sit near 12 at 8.9M, 168M and 293M." src="assets/scaling_light.png">
+</picture>
 
----
+Beyond about 9M parameters, extra size stopped helping. The larger models overfit after 5 to 6 epochs, which suggests that the 14.7k training dialogues are now the limit. The RoPE recipe improved results by a similar amount at all three sizes where we could compare.
 
-## 🔬 Detailed Description of Every Update
+### Final validation scores
 
-### 1. Pre-Layer Normalization (Pre-LN)
-Baseline blocks computed `x ← LayerNorm(x + Sublayer(x))` (Post-LN). The audit showed the cross-attention projections received only 0.41× the gradient of decoder self-attention. Pre-LN uses `x ← x + Dropout(Sublayer(LayerNorm(x)))`, leaving an unobstructed residual path from the loss to the encoder. Implemented as `PreLNEncoderBlock` and `PreLNDecoderBlock`, each followed by a final LayerNorm in the `Encoder` / `Decoder`.
+Beam search (width 4), using the checkpoint with the lowest validation loss.
 
-### 2. Asymmetric encoder/decoder depth
-Reading a multi-party chat (slang, emoji, coreference) is much harder than emitting a 20-word summary. The 4/4 baseline was replaced with a deeper encoder and a shallow decoder so the decoder lacks the capacity to act as a stand-alone language model and must rely on cross-attention. Final studied shapes include 3/1, 4/2, 6/2, 8/4, 10/6 and 12/8 (encoder/decoder layers).
+| Model | Params | Perplexity | Token acc. | ROUGE-1 / 2 / L | Name precision | Hardware, time per epoch |
+| :--- | ---: | ---: | ---: | :---: | ---: | :--- |
+| Lead-3 (first 3 messages) | – | – | – | 32.67 / 10.17 / 25.46 | 100%* | – |
+| Baseline | 8.9M | 16.14 | 40.8% | 37.85 / 14.19 / 30.76 | 88.2% | RTX 4060, 93 s |
+| + Attention-dropout fix | 8.9M | 16.22 | 40.4% | 37.77 / 14.26 / 30.81 | 87.5% | RTX 4060, 94 s |
+| + Label smoothing | 8.9M | 16.54 | 40.7% | 38.18 / 14.30 / 31.14 | 89.2% | RTX 4060, 95 s |
+| **+ RoPE** | **8.9M** | **11.97** | **49.3%** | **39.51 / 17.35 / 33.04** | **98.7%** | RTX 4060, 100 s |
+| + SwiGLU, scaled up | 167.9M | 11.65 | 49.3% | 40.56 / 17.82 / 33.98 | 96.6% | RTX 4060, 17 min |
+| + SwiGLU, scaled up | 293.5M | 12.10 | 48.1% | 38.67 / 16.19 / 32.39 | 95.7% | 2× T4 (Kaggle), 25 min |
 
-### 3. Three-way weight tying + correct initialisation
-One `shared_tok_embed` matrix is used by the encoder input, decoder input and (transposed) output projection (`fc_out.weight = shared_tok_embed.weight`). Because the shared table also produces output logits, it must be initialised as `N(0, d_model^-0.5)`; the default N(0,1) gave initial losses of 11–13 and several runs that never recovered (see Issue 11).
+<sub>Name precision is the share of capitalized names in the summary that occur in the dialogue. *Lead-3 scores 100% by construction because it only copies. Configurations and verdicts for each run are in [EXPERIMENTS.md](EXPERIMENTS.md).</sub>
 
-### 4. Speaker/turn-aware dialogue formatting
-`DialogueFormatter` rewrites each turn as `<speaker_k> Name : utterance <turn>`, numbering speakers by order of appearance (up to 9, then `<speaker_n>`). It first strips existing tags, so it is **idempotent**, and assertions check that the first token is `<speaker_1>` and that tags are never doubled. This gives attention heads discrete landmarks for who said what.
+## Architecture
 
-### 5. Longer sequences and clean splits
-Source limit 128 → 384 → 400 tokens, target limit 64 → 80 (covers 99.8% of summaries). Leaked validation/test duplicates were removed so reported numbers reflect unseen dialogues.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/architecture_dark.png">
+  <img alt="Vertical diagram of the modified Transformer, with ten numbered changes in blue: speaker tags, shared embedding, no sinusoidal positions, Pre-LN, RoPE on Q and K in self-attention, SwiGLU, six encoder and two decoder layers, attention weights reused for copying, a pointer-generator head, and beam search." src="assets/architecture_light.png">
+</picture>
 
-### 6. Pointer-Generator copy head
-`MultiHeadAttention` can return head-averaged attention weights. The top decoder layer's cross-attention gives the copy distribution α and the context vector h*. A linear layer (`3·d_model → 1`) over `[h*, s_t, x_t]` produces `p_gen`. The final distribution is `p_gen · P_vocab + (1 − p_gen) · Σ α` where source token IDs are scattered onto the vocabulary axis with `scatter_add`. Tests confirm each distribution sums to 1.000 and shapes match `[B, T, 8000]`. The loss is the NLL of this mixture (`compute_pointer_nll_loss`, PAD ignored).
+The layer counts shown are for the 8.9M model. At each step, the pointer-generator head uses the attention context, the decoder state and the current input word to decide whether to generate a word or copy one from the chat:
 
-### 7. Beam-search inference engine
-`beam_search_decode` / `run_model_inference` support a loaded checkpoint or an in-memory model and expose `beam_width` (4), `alpha` length penalty, `repetition_penalty`, `no_repeat_ngram_size` (3), `min_tgt_len` and `max_src_len`/`max_tgt_len`. It strips the `module.` prefix so DataParallel checkpoints load on one device.
+`P(w) = p_gen · P_vocab(w) + (1 − p_gen) · Σ attention on source positions where w appears`
 
-### 8. Training engine
-AdamW (β=(0.9, 0.98), ε=1e-8) with decay on ≥2-D weights only, 5% linear warmup then cosine decay to a 1% floor, gradient clipping at 1.0, gradient accumulation (2 steps), best-checkpoint saving, early stopping, and per-epoch logging of train loss, validation loss, perplexity, token accuracy, VRAM, steps/s and tokens/s. Every run writes a documentation file to `model documentation/`.
+## Model configurations
 
-### 9. Multi-GPU Kaggle runs
-`model_training_p4_parallel_processing.ipynb` adds a `KAGGLE` flag (data from `/kaggle/input/...`, outputs to the working directory), automatic `nn.DataParallel` on ≥2 GPUs, worker/`drop_last` handling, and a per-GPU live log. The `Kaggle/` folder holds the exact tokenizer and JSON splits uploaded as the Kaggle dataset.
+These settings come from the training code and run logs. Validation numbers are for the best checkpoint.
 
----
+| | Vanilla 25.8M | 0.63M | **8.9M (best value)** | 33.5M | 168M | 293M |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Architecture** | | | | | | |
+| Exact parameters | 25,789,760 | 629,633 | **8,895,233** | 33,539,585 | 167,881,729 | 293,460,993 |
+| `D_MODEL` | 384 | 64 | **256** | 512 | 1024 | 1024 |
+| Encoder / decoder layers | 4 / 4 | 2 / 1 | **6 / 2** | 8 / 4 | 10 / 6 | 12 / 8 |
+| Attention heads (size of each) | 6 (64) | 2 (32) | **4 (64)** | 8 (64) | 8 (128) | 16 (64) |
+| `EXPANSION_DIM` | 1536 | 128 | **1024** | 1024 | 2048 | 4096 |
+| Feed-forward type | ReLU | ReLU | **ReLU** | ReLU | SwiGLU (hidden 1368) | SwiGLU (hidden 2728) |
+| Positions | Sinusoidal | Sinusoidal | **RoPE** | Sinusoidal | RoPE | RoPE |
+| Dropout | 0.15 | 0.1 | **0.1** | 0.1 | 0.1 | 0.1 |
+| **Training** | | | | | | |
+| Batch size × accumulation | 32 × 1 | 64 × 1 | **32 × 1** | 32 × 1 | 8 × 4 | 16 × 2 (8 per GPU) |
+| Peak learning rate | 4e-4 | 5e-4 | **5e-4** | 5e-4 | 3e-4 | 3e-4 |
+| Label smoothing | 0.1 | 0 | **0.1** | 0 | 0.1 | 0.1 |
+| Max epochs / patience | 12 / – | 30 / 6 | **30 / 5** | 30 / 3 | 30 / 3 | 30 / 3 |
+| Best epoch / epochs run | 10 / 12 | 30 / 30 | **8 / 13** | 6 / 9 | 6 / 9 | 5 / 8 |
+| Hardware | RTX 4060 | RTX 4060 | **RTX 4060** | RTX 4060 | RTX 4060 | 2× Tesla T4 |
+| **Result** | | | | | | |
+| Validation loss | 4.536* | 3.162 | **2.483** | 2.721 | 2.456 | 2.493 |
+| Validation perplexity | 93.3* | 23.6 | **11.97** | 15.2 | 11.65 | 12.10 |
+| Run or log name | – | `0_63M_…170303` | **`tiny-quilt`** | `33_54M_…203903` | `mellow-harbor` | `misty-pickle` |
 
-## 🧪 Diagnostic Audits
+<sub>*Not comparable with the other columns: the vanilla model was scored with label smoothing, an older tokenizer and 128-token inputs.</sub>
 
-Run on the 25.79M baseline in `model_training_p1_verification.ipynb`:
-
-| Audit | Method | Result |
-| :--- | :--- | :--- |
-| 2.1 Data alignment & truncation | Measure token lengths at 128/64, check special tokens and row integrity. | **42.96% / 40.34% / 43.10%** of train/val/test dialogues truncated; 47 + 46 leaked duplicates found. Fixed (limits raised, duplicates removed). |
-| 2.2 Shift / padding / masks | Check `decoder_target[t] == decoder_input[t+1]`, causal mask leakage, padding mask, PAD gradient. | **Passed**: 0 leaked future positions; exactly 0.0 loss and gradient at PAD. |
-| 2.3 Shuffled-source test | Same targets, sources permuted across the batch. | Matched loss 3.7476 (PPL 42.4) vs shuffled 5.1225 (PPL 167.8), ratio **1.37×** → **weak cross-attention**. |
-| 2.4 Layer-wise gradient norms | L2 grad norm per submodule on one batch. | Cross-attn 0.1205 vs decoder self-attn 0.2921 (ratio **0.413**) → **gradient starvation** under Post-LN. |
-
-Additional checks in the refactored notebooks: shape tests, softmax-mixture probability-sum test, 1-batch gradient-flow test (embeddings, encoder, cross-attention and `p_gen` all receive gradient), and a 64-sample overfit test.
-
----
-
-## 📈 Model-Size Experiments & Results
-
-All runs use the pointer-generator Pre-LN model, vocab 8,000, dropout 0.1. Logs live in `model documentation/`. "Val loss" is the mean per-token NLL of the final mixture distribution; perplexity = exp(loss).
-
-**Baselines (Post-LN, before the refactor)**
-
-| Model | Config | Best val loss | Perplexity | Note |
-| :--- | :--- | ---: | ---: | :--- |
-| 11.7M | d=256, 3 enc / 3 dec, 4 heads, FFN 1024 | 3.9314 | — | 128-token truncation |
-| 25.79M | d=384, 4 / 4, 6 heads, FFN 1536 | 4.5360 | about 93 | Plateaued at epoch 10; hallucinating |
-
-**Refactored (Pre-LN + weight tying + pointer-generator + speaker tags)**
-
-| Params | d_model | Enc / Dec | Heads | FFN | Best val loss | Val PPL | Val token acc. | Epochs run (best) | Notes |
-| ---: | ---: | :-: | :-: | ---: | ---: | ---: | ---: | :-: | :--- |
-| 0.63M | 64 | 2 / 1 | 2 | 128 | 4.2035 | 66.9 | 20.9% | 30 | Launched **before** init fix (first-epoch val loss 11.8) |
-| 0.63M | 64 | 2 / 1 | 2 | 128 | 3.1617 | 23.6 | 32.3% | 30 | After init fix (first-epoch val loss 5.26) |
-| 1.88M | 128 | 3 / 1 | 4 | 512 | 3.9373 | 51.3 | 24.5% | 30 (29) | Pre-fix run (first-epoch val loss 11.6) |
-| 4.95M | 256 | 3 / 1 | 8 | 768 | 2.9004 | 18.2 | 38.3% | 15 (9) | Early stopped |
-| 6.53M | 256 | 4 / 2 | 8 | 768 | 10.7052 | 44,589 | 23.7% | 16 (10) | **Failed run**: init bug |
-| 7.32M | 256 | 4 / 2 | 8 | 1024 | 2.8379 | 17.1 | 38.8% | 15 (9) | Early stopped |
-| 7.45M | 256 | 4 / 3 | 8 | 768 | 10.6223 | 41,040 | 24.2% | 14 (14) | **Failed run**: init bug |
-| 8.90M | 256 | 6 / 2 | 4 | 1024 | **2.7745** | 16.0 | 39.9% | 13 (8) | Best small model |
-| 33.54M | 512 | 8 / 4 | 8 | 1024 | **2.7209** | 15.2 | 40.6% | 9 (6) | Best validation loss overall |
-| 167.80M | 1024 | 10 / 6 | 16 | 2048 | 2.7779 | 16.1 | 40.4% | 9 (6) | About 2.5 h per epoch on the RTX 4060 |
-| 293.73M | 1024 | 12 / 8 | 16 | 4096 | 2.7927 | 16.3 | — | logged through epoch 6 | Kaggle 2× T4, about 22 min/epoch |
-
-**Takeaways**
-
-- Fixing the embedding initialisation is what unblocked training: runs that began at loss > 11 either never recovered or ended far worse than same-size post-fix runs.
-- Validation loss stops improving at roughly **2.72–2.79 regardless of size** from 8.9M to 293M parameters. With only 14.7k training dialogues, the bottleneck is **data, not capacity**; larger models just overfit sooner (train loss about 2.4 vs val about 2.78 at the best epoch).
-- The 8.9M and 33.5M models give the best accuracy/cost trade-off and are the practical choices for local use.
-
-> Model checkpoints (`artifacts/*.pt`, up to about 2 GB each) are **not** stored in this repository because of GitHub's file-size limit.
-
----
-
-## 🔍 Qualitative Results: Before vs After
-
-Examples from the SAMSum training set (index shown). Predictions from the refactored 167.8M checkpoint (epoch 6, val loss 2.7779) using beam search. *These examples were sampled from the training split and illustrate the targeted failure modes; they are not a held-out evaluation.*
-
-| Case | Reference | Baseline 25.79M (before) | Refactored model (after) |
-| :--- | :--- | :--- | :--- |
-| Nathaniel breathing / doctor (#12249) | *Nathaniel didn't sleep well, had some problems with breathing. He's seeing a doctor in 2 days.* | *Dale is going to be in 2 days.* (hallucinated name) | *Nathaniel didn't sleep well because she slept well.* (correct name; "she" is wrong) |
-| True Detective (#4606) | *Nigel and Brett have seen the first four episodes of True Detective's third season and they like them. Charles will watch this series too.* | *Brett has watched the first season of the new season of Thrones.* | *Nigel watched the first four episodes of True Detective season.* |
-| Laura / Warsaw cookies (#5799) | *Laura got some cookies sponsored by the new Mayor of Warsaw at a subway station.* | *Laura is in Warsaw. She is going to Warsaw for a coffee.* | *Laura has a new president in Warsaw.* |
-| Alex & Sam lab meeting (custom) | *Sam will be late for the meeting; Alex will inform the team.* | *Alex will be late for the meeting at 3 : 30. Alex will pick Alex up at 3. 30.* (role reversal + loop) | *Sam will be late for the lab meeting.* |
-
-**Honest observations:** names and topics are now copied from the dialogue, and role reversal is resolved in the custom example. Remaining weaknesses: occasional wrong pronouns, omitted second-speaker actions, and **subword artifacts when copying long names** (e.g. `decyla`, `Torontoie` in a long Jon/Dad dialogue), because copying operates on WordPiece fragments.
-
----
-
-## 🏋️ Training Recipe
+**Shared settings** (all models except the vanilla one, unless noted)
 
 | Setting | Value |
 | :--- | :--- |
-| Optimizer | AdamW, β=(0.9, 0.98), ε=1e-8 |
-| Weight decay | 0.01 on ≥2-D weights; 0 on biases and LayerNorm |
-| Peak LR | 3e-4 (large models) / 5e-4 (small/medium) |
-| Schedule | Linear warmup (5% of steps) → cosine decay to 1% floor |
-| Gradient clipping | max norm 1.0 |
-| Batch size | 16 (large), 32 (medium), 64 (tiny); gradient accumulation 2 |
-| Loss | NLL of the pointer-generator mixture, PAD ignored (no label smoothing) |
-| Precision | Pure FP32 |
-| Early stopping | Patience 3 (6 in some small-model runs), min-delta 0.001 |
-| Sequence limits | Source 400 tokens, target 80 tokens |
-| Logged per epoch | Train/val loss, perplexity, token accuracy, VRAM, steps/s, tokens/s |
+| Data | 14,685 training and 771 validation dialogues |
+| Tokenizer | WordPiece, 8,000 tokens, trained on the training split only |
+| Maximum length | 400 source tokens, 80 summary tokens (vanilla: 128 and 64) |
+| Optimizer | AdamW, betas (0.9, 0.98), eps 1e-8, weight decay 0.01 (not applied to biases or LayerNorm) |
+| Learning rate schedule | Linear warmup for the first 5% of steps, then cosine decay to 1% of the peak |
+| Gradient clipping | 1.0 |
+| Early stopping | On validation loss, minimum improvement 0.001 |
+| Precision | FP32 |
+| Seed | 42 |
+| Beam search | Width 4, length penalty 0.5, repetition penalty 1.3, no repeated 3-grams, 8 to 80 tokens |
 
----
+**
 
-## 🧠 Inference
+## Diagnosing before scaling
 
-```python
-output = run_model_inference(
-    model_path="artifacts/33_54M_Model_best_model.pt",  # or pass model=<in-memory model>
-    text="Alex: Are you coming to the lab meeting at 3 PM?\n"
-         "Sam: I have a dentist appointment, will be late by 30 mins.\n"
-         "Alex: Okay, I'll update the team and save the slides for you.",
-    beam_width=4,
-    alpha=0.5,
-    repetition_penalty=1.3,
-    no_repeat_ngram_size=3,
-)
-```
+The first version, a standard 25.8M-parameter Transformer, wrote fluent summaries about people who were not in the chat. Following are the issues we faced before adding capacity.
 
-`run_model_inference` is defined in the training notebooks. It applies the dialogue formatter, encodes with the saved tokenizer, runs beam search with copy-aware scoring, and decodes back to text.
+| Issues found | Evidence | Architectural changes |
+| :--- | :--- | :--- |
+| Inputs were cut off | 43% of training dialogues exceeded the 128-token limit | Raised the limit to 400 tokens; about 3.5% are still cut |
+| Data leakage | 93 validation and test dialogues were duplicates from other splits | Removed them; validation is 771 and test is 768 |
+| The decoder barely used the chat | Swapping in the wrong dialogue raised loss only 1.37× | Deeper encoder, shallower decoder, and a copy head |
+| Weak gradients into cross-attention | 0.41× the gradient norm of self-attention | Pre-LN residual blocks |
+| Duplicated embedding tables | About 6.1M redundant parameters | Three-way weight tying |
+| Copy weights did not sum to 1 in training | They were read after dropout | Copy head now uses the clean attention weights |
 
----
+**The initialization bug.** Sharing one embedding table with the output layer made PyTorch's default initialization produce huge logits, with a first-epoch loss of 11.8, worse than random guessing (9.0). Switching to `N(0, 1/√d_model)` cut it to 5.3 and raised final token accuracy from 20.9% to 32.3%. This was measured on the 0.63M model, before the 8.9M runs began.
 
-## 🗂️ Repository Structure
+## Sample outputs
+
+Each topic shows the mistake first, then the output after the change.
+
+### 1. Embedding Initialization
 
 ```text
-Module-0-Transformers-from-Scratch/
-├── README.md                                   # This document
-├── antigravity.md                              # Original project brief / requirements
-├── dataset_metrics.json                        # Raw/processed split counts and length statistics
-├── .gitignore                                  # Excludes model weights (*.pt, *.pth, ...)
-├── text_processing.ipynb                       # Data loading, cleaning, WordPiece tokenizer v1
-├── text_processing_p2.ipynb                    # Tokenizer v2 with speaker/turn special tokens
-├── model_training_p1.ipynb                     # Vanilla (Post-LN) Transformer built from scratch + baseline training
-├── model_training_p1_verification.ipynb        # Failure reproduction + Audits 2.1-2.4 on the baseline
-├── model_training_p2.ipynb                     # Refactor: Pre-LN, asymmetric, weight tying, formatter, pointer-generator
-├── model_training_p3.ipynb                     # Embedding-init fix, overfit test, model-size sweep, 167.8M run
-├── model_training_p4_parallel_processing.ipynb # Kaggle 2x T4 DataParallel, 293.7M run
-├── data/
-│   ├── raw/                                    # SAMSum train/val/test JSON
-│   └── processed/                              # Cleaned splits + tokenizer.json
-├── Kaggle/                                     # Files uploaded to Kaggle (splits, tokenizer, notebook copy, temp log)
-├── Model Fixes/                                # Diagnosis write-ups and the master fix blueprint
-│   ├── Model_Fixes_Combined.md
-│   ├── model_fixes_GPT.md
-│   └── model_fixed_Gemini.md
-├── model documentation/                        # Auto-generated log of every training run (.txt)
-└── artifacts/                                  # Checkpoints (.pt) - NOT tracked in git (too large)
+Nigel: I've just watched the first four episodes of True Detective, season 3
+Brett: I've seen them
+Charles: any thoughts?
+Nigel: it's pretty good
+Nigel: maybe not as good as the first season but still, enjoyable
+Brett: I'd wait till all the eps are out, so far so good
+Charles: well, seems like I have a new series on my list :D
 ```
 
----
+| | Summary | What happened |
+| :--- | :--- | :--- |
+| **Ground truth** | Nigel and Brett have seen the first four episodes of True Detective's third season and they like them. Charles will watch this series too. | |
+| **Before** : default initialization (18.5M) | Charles's new season of the first season of Decttes of the new series, but Bretttes are still on the first four season of four episodes of the series, so Nigeltesive series as well as well, but Nigelcttective as a new seasons are good season of them out of the episodes of four seasons of them as well on the new season | Training stalled, so the text is broken |
+| **After** : scaled initialization (168M) | Nigel watched the first four episodes of True Detective season. | Short, readable and on topic |
 
-## 🛠️ Getting Started
 
-The project is notebook-driven; the model code lives inside the notebooks.
+### 2. Speaker Tags (+ Pointer-Generator) 
 
-### 1. Environment
-
-```bash
-conda create -n LLM python=3.11 -y
-conda activate LLM
-pip install torch pandas numpy matplotlib tqdm datasets tokenizers rouge_score jupyter
+```text
+Alex: Are you coming to the lab meeting at 3 PM?
+Sam: I have a dentist appointment, will be late by 30 mins.
+Alex: Okay, I'll update the team and save the slides for you.
 ```
 
-A CUDA GPU is strongly recommended. The notebooks print the active device at startup.
+| | Summary | What happened |
+| :--- | :--- | :--- |
+| **Ground truth** | Sam will be late for the meeting; Alex will inform the team. | |
+|  **Before** : vanilla Transformer (25.8M) | Alex will be late for the meeting at 3:30. Alex will pick Alex up at 3. 30. | Blames the wrong person and repeats itself |
+| **After** : pointer-generator | Sam is coming to the lab meeting at 3:30 PM. | Right person; combines "3 PM" and "late by 30 mins" |
+| **After** : pointer-generator (168M) | Sam will be late for the lab meeting. | Right person and right event |
 
-### 2. Run order
+### 3. Pointer-generator 
 
-1. `text_processing.ipynb`, then `text_processing_p2.ipynb`: downloads SAMSum, trains the tokenizer and writes `data/processed/`.
-2. `model_training_p3.ipynb`: the most complete local notebook. Toggle `TRAIN_TEMP_MODEL` (sanity checks / overfit test) and `TRAIN_MAIN_MODEL` (full run) near the training section, and set the hyperparameters in the *Model Hyper-Parameters* cell.
-3. For multi-GPU / Kaggle, use `model_training_p4_parallel_processing.ipynb` with `KAGGLE = True` and the dataset path set to your uploaded input.
-4. Run the "Checking Model Outputs" cells to generate summaries from a saved checkpoint.
+*Same chat as example 1.*
 
-> The first cell of each notebook calls `os.chdir(...)` with an absolute Windows path. Change it to your local project path before running.
+| | Summary | What happened |
+| :--- | :--- | :--- |
+| **Ground truth** | Nigel and Brett have seen the first four episodes of True Detective's third season and they like them. Charles will watch this series too. | |
+| **Before** : vanilla Transformer (25.8M) | Brett has watched the first season of the new season of **Thrones**. | Invents a show nobody mentioned |
+|  **After** : pointer-generator (168M) | Nigel watched the first four episodes of **True Detective** season. | Copies the real name from the chat |
 
-### 3. Getting trained weights
+### 4. RoPE 
 
-Weights are not in this repository. Retrain with the notebooks (the 8.9M and 33.5M configurations are the most cost-effective), or host your own checkpoints on Hugging Face Hub / Kaggle Datasets and download them into `artifacts/`.
+*Same chat as example 1.*
 
----
+| | Summary | What happened |
+| :--- | :--- | :--- |
+| **Ground truth** | Nigel and Brett have seen the first four episodes of True Detective's third season and they like them. Charles will watch this series too. | |
+| **Before** : sinusoidal positions (168M) | Nigel watched the first four episodes of True Detective season. | Loses the season number |
+|  **After** : RoPE (168M) | Nigel has just watched the first four episodes of True Detective' **season 3**. | Keeps the title and the season |
 
-## 🛣️ Roadmap & Known Limitations
+Across the validation set, RoPE raised name precision from 89.2% to 98.7% on the 8.9M model.
 
-**Not yet done**
-- [ ] Held-out evaluation on the 768-sample test set: ROUGE-1/2/L, test perplexity, comparison with a Lead-1 extractive baseline.
-- [ ] Re-run Audits 2.3 and 2.4 on a trained refactored model to confirm the conditioning gap and gradient ratio improved.
-- [ ] 50-sample manual error taxonomy (hallucinated entity, role reversal, omission, grammatical derailment).
-- [ ] Finish and document the 293.73M Kaggle run (the saved notebook logs epochs 1–6).
+### 5. Final Model (with all changes combined) on unseen dialogues
 
-**Known limitations**
-- Qualitative examples above come from the training split; generalisation has not been quantified yet.
-- Data-limited: about 14.7k dialogues; scaling parameters beyond about 9M did not reduce validation loss.
-- Copying operates on WordPiece fragments, so long or rare names can be stitched incorrectly.
-- Pointer loss uses plain NLL; label smoothing from the original plan is not applied.
-- Pronoun errors and dropped second-speaker facts still occur.
+<details>
+<summary><b>Read the full dialogue (24 messages)</b></summary>
 
-**Ideas**
-- Data augmentation or pretraining on larger unlabeled dialogue text (while keeping the from-scratch rule).
-- Character- or byte-level fallback or whole-word copy for names; coverage mechanism to reduce repetition.
-- Mixed precision to speed up the large runs.
+```text
+Jackie: Madison is pregnant
+Jackie: but she doesn't wanna talk about it
+Iggy: why
+Jackie: I don't know why because she doesn't wanna talk about it
+Iggy: ok
+Jackie: I wanted to prepare you for it because people get super excited and ask lots of questions
+Jackie: and she looked way more anxious than excited
+Iggy: she's probably worrying about it
+Iggy: she's taking every commitment really seriously
+Jackie: it could be money problems or relationship problems
+Iggy: or maybe she wants an abortion
+Jackie: it could be all of the above
+Iggy: but you know what?
+Iggy: once my friend was pregnant and I couldn't bring myself to be happy about it
+Jackie: why?
+Iggy: I felt they were immature and I couldn't picture this couple as parents
+Jackie: I felt similar way on Patricia's wedding
+Iggy: Patricia Stevens?
+Jackie: yes
+Iggy: so we're talking about the same person
+Jackie: what a coincidence
+Jackie: so she's pregnant?
+Iggy: she thought she was
+Jackie: damn...
+```
 
----
+</details>
 
-## 📄 License
+| | Summary | What happened |
+| :--- | :--- | :--- |
+| **Ground truth** | Madison is pregnant but she doesn't want to talk about it. Patricia Stevens got married and she thought she was pregnant. | |
+|  **RoPE model** (168M) | Madison is pregnant. She doesn't want to talk about it. | Main point is correct; leaves out Patricia |
 
-This project is licensed under the [MIT License](LICENSE). The SAMSum dataset is distributed under its own license (CC BY-NC-ND 4.0); check it before any redistribution or commercial use.
+<sub>These are real model outputs, with only the spacing around punctuation tidied. The models compared under each topic also differ in other ways, such as size, so the examples illustrate each change and the validation scores above measure it. The 168M outputs for the True Detective chat use a repetition penalty of 2.5 instead of the default 1.3.</sub>
+
+
+## Repository
+
+| Path | Contents |
+| :--- | :--- |
+| [`model_training_p5.ipynb`](model_training_p5.ipynb) | Main notebook: model, training, evaluation, inference |
+| [`EXPERIMENTS.md`](EXPERIMENTS.md) | Registry of runs, changes, metrics and decisions |
+| [`Others/`](Others) | Earlier stages: data processing, vanilla baseline, audits, multi-GPU Kaggle notebook |
+| [`model documentation/`](model%20documentation) | Per-epoch logs for the local training runs |
+| [`Kaggle/`](Kaggle) | 2× T4 run logs and the Comet upload script |
+| [`data/`](data) | SAMSum splits and the trained tokenizer |
+
+Checkpoints (up to 2 GB each) are not stored in the repository.
+
+**Data:** [SAMSum](https://huggingface.co/datasets/knkarthick/samsum), licensed CC BY-NC-ND 4.0 (non-commercial).
+**References:** [Attention Is All You Need](https://arxiv.org/abs/1706.03762) · [Pointer-Generator Networks](https://arxiv.org/abs/1704.04368) · [RoPE](https://arxiv.org/abs/2104.09864) · [SwiGLU](https://arxiv.org/abs/2002.05202) · [Weight tying](https://arxiv.org/abs/1608.05859)

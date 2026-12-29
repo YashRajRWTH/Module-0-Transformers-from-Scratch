@@ -1,0 +1,278 @@
+===============================================================================================
+MODEL TRAINING DOCUMENTATION: misty-pickle-293_46M
+===============================================================================================
+1. ARCHITECTURE CONFIGURATION:
+  • Vocabulary Size         : 8,000 tokens (WordPiece)
+  • Embedding Dimension     : 1024
+  • Encoder Layers (Pre-LN) : 12
+  • Decoder Layers (Pre-LN) : 8
+  • Attention Heads         : 16 (head_dim: 64)
+  • FFN Expansion Dimension : 4096
+  • Dropout Rate            : 0.1
+  • Positional Encoding     : RoPE (rotary, self-attention only)
+  • Label Smoothing (train) : 0.1
+  • Feed-Forward Type       : swiglu
+  • Total Trainable Params  : 293,460,993 (~293.46M)
+  • Weight Tying            : 3-Way Shared (enc_embed == dec_embed == fc_out)
+  • Copy Head               : Pointer-Generator (Joint Vocab + Attention Mixture)
+-----------------------------------------------------------------------------------------------
+2. OPTIMIZATION & RUNTIME CONFIGURATION:
+  • Active Device           : cuda:0 (Tesla T4)
+  • Parallel Processing     : nn.DataParallel over 2 GPUs: Tesla T4, Tesla T4
+  • Kaggle Environment      : True | Data Loader Workers: 4 | Optimizer state in checkpoints: False
+  • Batch Size              : 16 global (8 per GPU) x 2 accumulation = 32 effective (917 batches/epoch)
+  • Total Max Epochs        : 30
+  • Total Optimizer Steps   : 13,740
+  • Peak Learning Rate      : 0.0003 (Linear Warmup: 687 steps, Cosine Decay)
+  • Optimizer               : AdamW (betas=(0.9, 0.98), eps=1e-08, weight_decay=0.01)
+  • Gradient Clipping       : 1.0
+  • Early Stopping          : Patience=3 epochs | Min Delta=0.001
+  • Final Evaluation        : ON (best checkpoint, all 771 validation dialogues, beam=4)
+  • Best Checkpoint Target  : /kaggle/working/misty-pickle-293_46M_best_model.pt
+  • Log File Target         : /kaggle/working/misty-pickle-293_46M.txt
+===============================================================================================
+
+>>> EPOCH [01/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 5.7938 (Avg: 7.9311) | LR: 3.97e-05 | VRAM peak 10.8 / resv 11.5 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 5.2807 (Avg: 6.5796) | LR: 7.99e-05 | VRAM peak 10.8 / resv 11.5 GB | 0.6 steps/s | 1,840 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 4.3891 (Avg: 5.9441) | LR: 1.20e-04 | VRAM peak 10.8 / resv 11.5 GB | 0.6 steps/s | 1,842 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 3.9479 (Avg: 5.5403) | LR: 1.60e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,843 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 4.6181 (Avg: 5.2640) | LR: 2.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,850 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 3.9226 (Avg: 5.2614) | LR: 2.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,850 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 5.7938 (Avg: 7.9311) | LR: 3.97e-05 | VRAM peak 7.3 / resv 7.8 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 5.2807 (Avg: 6.5796) | LR: 7.99e-05 | VRAM peak 7.3 / resv 7.8 GB | 0.6 steps/s | 1,840 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 4.3891 (Avg: 5.9441) | LR: 1.20e-04 | VRAM peak 7.3 / resv 7.8 GB | 0.6 steps/s | 1,842 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 3.9479 (Avg: 5.5403) | LR: 1.60e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,843 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 4.6181 (Avg: 5.2640) | LR: 2.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,850 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 3.9226 (Avg: 5.2614) | LR: 2.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,850 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [01/30] EVALUATION (1493.3s):           | EPOCH [01/30] EVALUATION (1493.3s):
+  • Train Loss         : 5.2614               |   • Train Loss         : 5.2614
+  • Val Loss           : 3.2420 (PPL: 25.58)  |   • Val Loss           : 3.2420 (PPL: 25.58)
+  • Val Token Accuracy : 33.55% (Err: 66.45%) |   • Val Token Accuracy : 33.55% (Err: 66.45%)
+  • Val Mean p_gen     : 0.591                |   • Val Mean p_gen     : 0.591
+  • Epoch Time         : 24m 53.3s  (1493s)   |   • Epoch Time         : 24m 53.3s  (1493s)
+  • Total Time So Far  : 24m 53.3s            |   • Total Time So Far  : 24m 53.3s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+			>>> New BEST model saved! (Val Loss: 3.2420, 1.13 GB)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [02/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 3.7944 (Avg: 3.9778) | LR: 2.40e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,839 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 4.0543 (Avg: 3.9421) | LR: 2.80e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,840 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 3.9460 (Avg: 3.9187) | LR: 3.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 3.5703 (Avg: 3.8826) | LR: 3.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,851 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 3.9313 (Avg: 3.8490) | LR: 3.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,853 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 3.5867 (Avg: 3.8488) | LR: 3.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,852 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 3.7944 (Avg: 3.9778) | LR: 2.40e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,839 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 4.0543 (Avg: 3.9421) | LR: 2.80e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,840 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 3.9460 (Avg: 3.9187) | LR: 3.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 3.5703 (Avg: 3.8826) | LR: 3.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,851 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 3.9313 (Avg: 3.8490) | LR: 3.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,853 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 3.5867 (Avg: 3.8488) | LR: 3.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,852 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [02/30] EVALUATION (1491.2s):           | EPOCH [02/30] EVALUATION (1491.2s):
+  • Train Loss         : 3.8488               |   • Train Loss         : 3.8488
+  • Val Loss           : 2.8184 (PPL: 16.75)  |   • Val Loss           : 2.8184 (PPL: 16.75)
+  • Val Token Accuracy : 41.84% (Err: 58.16%) |   • Val Token Accuracy : 41.84% (Err: 58.16%)
+  • Val Mean p_gen     : 0.578                |   • Val Mean p_gen     : 0.578
+  • Epoch Time         : 24m 51.2s  (1491s)   |   • Epoch Time         : 24m 51.2s  (1491s)
+  • Total Time So Far  : 49m 45.4s            |   • Total Time So Far  : 49m 45.4s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+			>>> New BEST model saved! (Val Loss: 2.8184, 1.13 GB)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [03/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 3.6258 (Avg: 3.5831) | LR: 3.00e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,873 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 3.6122 (Avg: 3.5490) | LR: 2.99e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 3.6887 (Avg: 3.5538) | LR: 2.99e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,853 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 3.2085 (Avg: 3.5442) | LR: 2.98e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,860 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 3.4517 (Avg: 3.5293) | LR: 2.98e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,854 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 3.1906 (Avg: 3.5288) | LR: 2.98e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,854 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 3.6258 (Avg: 3.5831) | LR: 3.00e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,873 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 3.6122 (Avg: 3.5490) | LR: 2.99e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 3.6887 (Avg: 3.5538) | LR: 2.99e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,853 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 3.2085 (Avg: 3.5442) | LR: 2.98e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,860 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 3.4517 (Avg: 3.5293) | LR: 2.98e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,854 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 3.1906 (Avg: 3.5288) | LR: 2.98e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,854 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [03/30] EVALUATION (1490.4s):           | EPOCH [03/30] EVALUATION (1490.4s):
+  • Train Loss         : 3.5288               |   • Train Loss         : 3.5288
+  • Val Loss           : 2.6135 (PPL: 13.65)  |   • Val Loss           : 2.6135 (PPL: 13.65)
+  • Val Token Accuracy : 46.10% (Err: 53.90%) |   • Val Token Accuracy : 46.10% (Err: 53.90%)
+  • Val Mean p_gen     : 0.562                |   • Val Mean p_gen     : 0.562
+  • Epoch Time         : 24m 50.4s  (1490s)   |   • Epoch Time         : 24m 50.4s  (1490s)
+  • Total Time So Far  : 1h 14m 37.2s         |   • Total Time So Far  : 1h 14m 37.2s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+			>>> New BEST model saved! (Val Loss: 2.6135, 1.13 GB)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [04/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 3.4026 (Avg: 3.2784) | LR: 2.97e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,839 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 3.6108 (Avg: 3.3057) | LR: 2.97e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 3.0456 (Avg: 3.3183) | LR: 2.96e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,851 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 3.2912 (Avg: 3.3194) | LR: 2.95e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,856 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 3.0519 (Avg: 3.3165) | LR: 2.94e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,853 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 3.2138 (Avg: 3.3165) | LR: 2.94e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,854 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 3.4026 (Avg: 3.2784) | LR: 2.97e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,839 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 3.6108 (Avg: 3.3057) | LR: 2.97e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 3.0456 (Avg: 3.3183) | LR: 2.96e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,851 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 3.2912 (Avg: 3.3194) | LR: 2.95e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,856 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 3.0519 (Avg: 3.3165) | LR: 2.94e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,853 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 3.2138 (Avg: 3.3165) | LR: 2.94e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,854 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [04/30] EVALUATION (1491.0s):           | EPOCH [04/30] EVALUATION (1491.0s):
+  • Train Loss         : 3.3165               |   • Train Loss         : 3.3165
+  • Val Loss           : 2.5488 (PPL: 12.79)  |   • Val Loss           : 2.5488 (PPL: 12.79)
+  • Val Token Accuracy : 47.36% (Err: 52.64%) |   • Val Token Accuracy : 47.36% (Err: 52.64%)
+  • Val Mean p_gen     : 0.567                |   • Val Mean p_gen     : 0.567
+  • Epoch Time         : 24m 51.0s  (1491s)   |   • Epoch Time         : 24m 51.0s  (1491s)
+  • Total Time So Far  : 1h 39m 29.5s         |   • Total Time So Far  : 1h 39m 29.5s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+			>>> New BEST model saved! (Val Loss: 2.5488, 1.13 GB)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [05/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 2.9970 (Avg: 3.0920) | LR: 2.93e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,880 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 2.9713 (Avg: 3.1007) | LR: 2.92e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,856 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 3.2628 (Avg: 3.1105) | LR: 2.91e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,843 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 3.0688 (Avg: 3.1191) | LR: 2.90e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,845 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 3.2499 (Avg: 3.1292) | LR: 2.89e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,852 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 3.0506 (Avg: 3.1292) | LR: 2.89e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,852 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 2.9970 (Avg: 3.0920) | LR: 2.93e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,880 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 2.9713 (Avg: 3.1007) | LR: 2.92e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,856 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 3.2628 (Avg: 3.1105) | LR: 2.91e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,843 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 3.0688 (Avg: 3.1191) | LR: 2.90e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,845 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 3.2499 (Avg: 3.1292) | LR: 2.89e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,852 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 3.0506 (Avg: 3.1292) | LR: 2.89e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,852 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [05/30] EVALUATION (1492.1s):           | EPOCH [05/30] EVALUATION (1492.1s):
+  • Train Loss         : 3.1292               |   • Train Loss         : 3.1292
+  • Val Loss           : 2.4929 (PPL: 12.10)  |   • Val Loss           : 2.4929 (PPL: 12.10)
+  • Val Token Accuracy : 48.13% (Err: 51.87%) |   • Val Token Accuracy : 48.13% (Err: 51.87%)
+  • Val Mean p_gen     : 0.586                |   • Val Mean p_gen     : 0.586
+  • Epoch Time         : 24m 52.1s  (1492s)   |   • Epoch Time         : 24m 52.1s  (1492s)
+  • Total Time So Far  : 2h 04m 23.0s         |   • Total Time So Far  : 2h 04m 23.0s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+			>>> New BEST model saved! (Val Loss: 2.4929, 1.13 GB)
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [06/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 3.1260 (Avg: 2.8600) | LR: 2.88e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,842 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 2.8806 (Avg: 2.8769) | LR: 2.86e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,848 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 2.8698 (Avg: 2.8985) | LR: 2.85e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,855 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 3.1658 (Avg: 2.9107) | LR: 2.83e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 3.0935 (Avg: 2.9299) | LR: 2.82e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,851 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 3.4777 (Avg: 2.9305) | LR: 2.82e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,851 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 3.1260 (Avg: 2.8600) | LR: 2.88e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,842 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 2.8806 (Avg: 2.8769) | LR: 2.86e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,848 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 2.8698 (Avg: 2.8985) | LR: 2.85e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,855 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 3.1658 (Avg: 2.9107) | LR: 2.83e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 3.0935 (Avg: 2.9299) | LR: 2.82e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,851 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 3.4777 (Avg: 2.9305) | LR: 2.82e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,851 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [06/30] EVALUATION (1492.9s):           | EPOCH [06/30] EVALUATION (1492.9s):
+  • Train Loss         : 2.9305               |   • Train Loss         : 2.9305
+  • Val Loss           : 2.5224 (PPL: 12.46)  |   • Val Loss           : 2.5224 (PPL: 12.46)
+  • Val Token Accuracy : 48.23% (Err: 51.77%) |   • Val Token Accuracy : 48.23% (Err: 51.77%)
+  • Val Mean p_gen     : 0.589                |   • Val Mean p_gen     : 0.589
+  • Epoch Time         : 24m 52.9s  (1493s)   |   • Epoch Time         : 24m 52.9s  (1493s)
+  • Total Time So Far  : 2h 29m 17.2s         |   • Total Time So Far  : 2h 29m 17.2s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+  >>> Val loss did not improve significantly (Current: 2.5224 | Best: 2.4929)
+  >>> Patience counter: [1/3]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [07/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 2.6596 (Avg: 2.6392) | LR: 2.80e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,858 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 2.7534 (Avg: 2.6657) | LR: 2.79e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,854 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 2.6671 (Avg: 2.6887) | LR: 2.77e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 2.8649 (Avg: 2.7075) | LR: 2.75e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 2.7512 (Avg: 2.7197) | LR: 2.73e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 2.7558 (Avg: 2.7201) | LR: 2.73e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,847 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 2.6596 (Avg: 2.6392) | LR: 2.80e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,858 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 2.7534 (Avg: 2.6657) | LR: 2.79e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,854 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 2.6671 (Avg: 2.6887) | LR: 2.77e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 2.8649 (Avg: 2.7075) | LR: 2.75e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 2.7512 (Avg: 2.7197) | LR: 2.73e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 2.7558 (Avg: 2.7201) | LR: 2.73e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,847 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [07/30] EVALUATION (1495.6s):           | EPOCH [07/30] EVALUATION (1495.6s):
+  • Train Loss         : 2.7201               |   • Train Loss         : 2.7201
+  • Val Loss           : 2.5442 (PPL: 12.73)  |   • Val Loss           : 2.5442 (PPL: 12.73)
+  • Val Token Accuracy : 47.91% (Err: 52.09%) |   • Val Token Accuracy : 47.91% (Err: 52.09%)
+  • Val Mean p_gen     : 0.595                |   • Val Mean p_gen     : 0.595
+  • Epoch Time         : 24m 55.6s  (1496s)   |   • Epoch Time         : 24m 55.6s  (1496s)
+  • Total Time So Far  : 2h 54m 12.8s         |   • Total Time So Far  : 2h 54m 12.8s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+  >>> Val loss did not improve significantly (Current: 2.5442 | Best: 2.4929)
+  >>> Patience counter: [2/3]
+-----------------------------------------------------------------------------------------------
+>>> EPOCH [08/30] <<<
+-----------------------------------------------------------------------------------------------
+[ GPU 0 ] | [ 20%] Batch [183/917] | Loss: 2.1682 (Avg: 2.4237) | LR: 2.71e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,860 tok/s
+[ GPU 0 ] | [ 40%] Batch [366/917] | Loss: 2.5952 (Avg: 2.4446) | LR: 2.69e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,854 tok/s
+[ GPU 0 ] | [ 60%] Batch [549/917] | Loss: 2.5592 (Avg: 2.4620) | LR: 2.67e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 0 ] | [ 80%] Batch [732/917] | Loss: 2.4971 (Avg: 2.4819) | LR: 2.65e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 0 ] | [100%] Batch [915/917] | Loss: 2.4837 (Avg: 2.4982) | LR: 2.63e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 0 ] | [100%] Batch [917/917] | Loss: 2.4997 (Avg: 2.4983) | LR: 2.63e-04 | VRAM peak 10.8 / resv 11.6 GB | 0.6 steps/s | 1,849 tok/s
+-----------------------------------------------------------------------------------------------
+[ GPU 1 ] | [ 20%] Batch [183/917] | Loss: 2.1682 (Avg: 2.4237) | LR: 2.71e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,860 tok/s
+[ GPU 1 ] | [ 40%] Batch [366/917] | Loss: 2.5952 (Avg: 2.4446) | LR: 2.69e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,854 tok/s
+[ GPU 1 ] | [ 60%] Batch [549/917] | Loss: 2.5592 (Avg: 2.4620) | LR: 2.67e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,847 tok/s
+[ GPU 1 ] | [ 80%] Batch [732/917] | Loss: 2.4971 (Avg: 2.4819) | LR: 2.65e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 1 ] | [100%] Batch [915/917] | Loss: 2.4837 (Avg: 2.4982) | LR: 2.63e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,849 tok/s
+[ GPU 1 ] | [100%] Batch [917/917] | Loss: 2.4997 (Avg: 2.4983) | LR: 2.63e-04 | VRAM peak 7.3 / resv 7.9 GB | 0.6 steps/s | 1,849 tok/s
+-----------------------------------------------------------------------------------------------
+             [ GPU 0: Tesla T4 ]              |              [ GPU 1: Tesla T4 ]             
+EPOCH [08/30] EVALUATION (1494.7s):           | EPOCH [08/30] EVALUATION (1494.7s):
+  • Train Loss         : 2.4983               |   • Train Loss         : 2.4983
+  • Val Loss           : 2.6282 (PPL: 13.85)  |   • Val Loss           : 2.6282 (PPL: 13.85)
+  • Val Token Accuracy : 47.35% (Err: 52.65%) |   • Val Token Accuracy : 47.35% (Err: 52.65%)
+  • Val Mean p_gen     : 0.592                |   • Val Mean p_gen     : 0.592
+  • Epoch Time         : 24m 54.7s  (1495s)   |   • Epoch Time         : 24m 54.7s  (1495s)
+  • Total Time So Far  : 3h 19m 07.5s         |   • Total Time So Far  : 3h 19m 07.5s
+  • VRAM Peak Usage    : 10.80 GB             |   • VRAM Peak Usage    : 7.29 GB
+  >>> Val loss did not improve significantly (Current: 2.6282 | Best: 2.4929)
+  >>> Patience counter: [3/3]
+
+===============================================================================================
+🛑 EARLY STOPPING TRIGGERED AT EPOCH 8!
+Validation loss stopped improving. Halting training to prevent overfitting.
+The best checkpoint is preserved at: '/kaggle/working/misty-pickle-293_46M_best_model.pt' (Val Loss: 2.4929)
+===============================================================================================
+
+===============================================================================================
+FINAL EVALUATION: loading BEST checkpoint (epoch 5) and scoring 771 validation dialogues (beam=4) ...
+FINAL SCORES (best epoch = 5, took 17.3 min):
+  • val/rouge1                :    38.67
+  • val/rouge2                :    16.19
+  • val/rougeL                :    32.39
+  • val/bleu                  :     6.43
+  • val/chrf                  :    27.94
+  • val/entity_precision      :    95.70
+  • val/entity_recall         :    55.34
+  • val/novel_bigram_pred     :    63.63
+  • val/novel_bigram_ref      :    74.89
+  • val/length_ratio          :     0.51
+  • val/repeat_trigram_rate   :     0.00
+  • val/empty_rate            :     0.00
+  • val/maxlen_rate           :     0.00
+===============================================================================================
+
+[DOCUMENTATION SAVED] Full training log written to: '/kaggle/working/misty-pickle-293_46M.txt'
