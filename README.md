@@ -186,6 +186,21 @@ Alex: Okay, I'll update the team and save the slides for you.
 
 *Same chat as example 1.*
 
+<details>
+<summary><b>Read the full dialogue (7 messages)</b></summary>
+
+```text
+Nigel: I've just watched the first four episodes of True Detective, season 3
+Brett: I've seen them
+Charles: any thoughts?
+Nigel: it's pretty good
+Nigel: maybe not as good as the first season but still, enjoyable
+Brett: I'd wait till all the eps are out, so far so good
+Charles: well, seems like I have a new series on my list :D
+```
+
+</details>
+
 | | Summary | What happened |
 | :--- | :--- | :--- |
 | **Ground truth** | Nigel and Brett have seen the first four episodes of True Detective's third season and they like them. Charles will watch this series too. | |
@@ -195,6 +210,21 @@ Alex: Okay, I'll update the team and save the slides for you.
 ### 4. RoPE 
 
 *Same chat as example 1.*
+
+<details>
+<summary><b>Read the full dialogue (7 messages)</b></summary>
+
+```text
+Nigel: I've just watched the first four episodes of True Detective, season 3
+Brett: I've seen them
+Charles: any thoughts?
+Nigel: it's pretty good
+Nigel: maybe not as good as the first season but still, enjoyable
+Brett: I'd wait till all the eps are out, so far so good
+Charles: well, seems like I have a new series on my list :D
+```
+
+</details>
 
 | | Summary | What happened |
 | :--- | :--- | :--- |
